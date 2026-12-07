@@ -68,6 +68,18 @@ def plan():
         return jsonify({"ok": False, "error": str(e)}), 400
     return jsonify({"ok": True, "plan": result})
 
+# ---------------------------------------------------------------- compare search algorithms
+@app.post("/api/compare")
+def compare():
+    """Run BFS, DFS, UCS, GBFS and A* on the same start/goal."""
+    body = request.get_json(silent=True) or {}
+    start, goal = body.get("start"), body.get("goal")
+    p = get_planner()
+    if start not in p.starts:
+        return jsonify({"ok": False, "error": "Please choose a starting point."}), 400
+    if goal not in p.places:
+        return jsonify({"ok": False, "error": "Please choose a destination place."}), 400
+    return jsonify({"ok": True, "start": start, "goal": goal, "results": p.compare(start, goal)})
 
 # ---------------------------------------------------------------- saved trips
 def trip_json(t, full=False):
