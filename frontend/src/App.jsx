@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import { api } from "./api";
 import Navbar from "./components/Navbar";
@@ -6,6 +7,7 @@ import PlannerForm from "./components/PlannerForm";
 import MapView from "./components/MapView";
 import Results from "./components/Results";
 import SavedTrips from "./components/SavedTrips";
+import ComparePanel from "./components/ComparePanel";
 import HowItWorks from "./components/HowItWorks";
 
 export default function App() {
@@ -69,8 +71,12 @@ export default function App() {
   }
 
   async function deleteTrip(id) {
-    try { await api.deleteTrip(id); if (savedTripId === id) setSavedTripId(null); refreshTrips(); notify("Trip deleted"); }
-    catch (e) { notify(e.message); }
+    try {
+      await api.deleteTrip(id);
+      if (savedTripId === id) setSavedTripId(null);
+      refreshTrips();
+      notify("Trip deleted");
+    } catch (e) { notify(e.message); }
   }
 
   const rate = (rating) => api.feedback({ trip_id: savedTripId, rating, request: lastRequest }).catch(() => {});
@@ -79,8 +85,10 @@ export default function App() {
     <>
       <Navbar tripCount={trips.length} />
       <Hero placeCount={setup?.places.length} />
+
       <main className="planner" id="plan">
         {loadError && <p className="message error load-error">{loadError}</p>}
+
         {setup && (
           <>
             <PlannerForm setup={setup} state={form} setState={setForm} busy={busy} error={error}
@@ -88,11 +96,19 @@ export default function App() {
             <MapView setup={setup} selected={form.places} plan={plan} />
           </>
         )}
+
         {plan && <Results plan={plan} saved={savedTripId !== null} onSave={saveTrip} onRate={rate} />}
       </main>
+
+      {setup && <ComparePanel setup={setup} />}
       <SavedTrips trips={trips} onOpen={openTrip} onDelete={deleteTrip} />
+
       <HowItWorks />
-      <footer className="foot"><p>Smart Attock · AI Lab project · A* search with React, Flask and SQLite · Map data © OpenStreetMap contributors</p></footer>
+
+      <footer className="foot">
+        <p>Smart Attock · AI Lab project · A* search with React, Flask and SQLite · Map data © OpenStreetMap contributors</p>
+      </footer>
+
       <div className={"toast" + (toast ? " show" : "")} role="status">{toast}</div>
     </>
   );

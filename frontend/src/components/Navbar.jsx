@@ -1,7 +1,9 @@
+
 import { useEffect, useState } from "react";
 
 export default function Navbar({ tripCount }) {
   const [solid, setSolid] = useState(false);
+
   useEffect(() => {
     const on = () => setSolid(window.scrollY > 40);
     on();
@@ -18,11 +20,14 @@ export default function Navbar({ tripCount }) {
           <path d="M7 22 C 12 17, 15 27, 20 22 S 28 17, 33 22" fill="none" stroke="#0B2530" strokeWidth="3.4" strokeLinecap="round" />
           <path d="M7 29 C 12 24, 15 34, 20 29 S 28 24, 33 29" fill="none" stroke="#1E6AA0" strokeWidth="3.4" strokeLinecap="round" />
         </svg>
+
         <span className="brand-name">Smart Attock</span>
         <span className="brand-urdu" lang="ur" dir="rtl">اٹک</span>
       </a>
+
       <nav aria-label="Main">
         <a href="#plan">Plan a trip</a>
+        <a href="#compare">Compare</a>
         <a href="#saved">Saved trips{tripCount > 0 && <span className="count">{tripCount}</span>}</a>
         <a href="#how">How it works</a>
       </nav>
