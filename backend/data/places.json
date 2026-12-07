@@ -1,0 +1,76 @@
+{
+  "note": "Sample dataset for the prototype. Coordinates, road times and opening hours are approximate - confirm them before real use.",
+
+  "interests": ["history", "nature", "photography"],
+
+  "starts": ["Attock City", "Wah Cantt", "Islamabad"],
+
+  "nodes": {
+    "Attock City":       {"lat": 33.7667, "lng": 72.3598, "kind": "start"},
+    "Wah Cantt":         {"lat": 33.7710, "lng": 72.7511, "kind": "start"},
+    "Islamabad":         {"lat": 33.6844, "lng": 73.0479, "kind": "start"},
+
+    "Attock Fort":       {"lat": 33.8930, "lng": 72.2440, "kind": "place"},
+    "Attock Khurd":      {"lat": 33.8979, "lng": 72.2505, "kind": "place"},
+    "Kund Park":         {"lat": 33.9150, "lng": 72.2330, "kind": "place"},
+    "Hasan Abdal":       {"lat": 33.8196, "lng": 72.6900, "kind": "place"},
+    "Wah Garden":        {"lat": 33.7977, "lng": 72.7513, "kind": "place"},
+    "Taxila Museum":     {"lat": 33.7467, "lng": 72.8281, "kind": "place"},
+
+    "Attock Bridge Jct": {"lat": 33.8985, "lng": 72.2480, "kind": "junction"},
+    "GT Road Jct":       {"lat": 33.8500, "lng": 72.5000, "kind": "junction"},
+    "Taxila Jct":        {"lat": 33.7600, "lng": 72.8000, "kind": "junction"}
+  },
+
+  "places": {
+    "Attock Fort": {
+      "open": "09:00", "close": "17:00", "visit_minutes": 60,
+      "tags": ["history", "photography"],
+      "description": "Mughal fort built by Akbar in 1581 above the Indus."
+    },
+    "Attock Khurd": {
+      "open": "08:00", "close": "18:00", "visit_minutes": 45,
+      "tags": ["history", "photography"],
+      "description": "Old railway town beside the Attock bridges and the river meeting point."
+    },
+    "Kund Park": {
+      "open": "09:00", "close": "19:00", "visit_minutes": 90,
+      "tags": ["nature", "photography"],
+      "description": "Riverside picnic park on the Indus with open lawns and water views."
+    },
+    "Hasan Abdal": {
+      "open": "07:00", "close": "18:00", "visit_minutes": 60,
+      "tags": ["history", "photography"],
+      "description": "Historic town known for Gurdwara Panja Sahib."
+    },
+    "Wah Garden": {
+      "open": "08:00", "close": "18:00", "visit_minutes": 60,
+      "tags": ["nature", "history", "photography"],
+      "description": "Mughal-era garden with shaded paths and water channels."
+    },
+    "Taxila Museum": {
+      "open": "09:00", "close": "16:30", "visit_minutes": 90,
+      "tags": ["history"],
+      "description": "Gandhara sculpture and finds from the ancient city of Taxila."
+    }
+  },
+
+  "roads": [
+    ["Attock City", "Attock Bridge Jct", 22, 20],
+    ["Attock City", "GT Road Jct", 22, 20],
+    ["Attock Bridge Jct", "GT Road Jct", 35, 33],
+    ["Attock Bridge Jct", "Attock Fort", 6, 3],
+    ["Attock Bridge Jct", "Attock Khurd", 4, 2],
+    ["Attock Fort", "Attock Khurd", 8, 4],
+    ["Attock Bridge Jct", "Kund Park", 15, 11],
+    ["Attock Khurd", "Kund Park", 18, 13],
+    ["GT Road Jct", "Hasan Abdal", 24, 22],
+    ["Hasan Abdal", "Wah Garden", 14, 9],
+    ["Hasan Abdal", "Taxila Jct", 20, 16],
+    ["Wah Garden", "Taxila Jct", 12, 7],
+    ["Wah Cantt", "Wah Garden", 8, 4],
+    ["Wah Cantt", "Taxila Jct", 14, 8],
+    ["Taxila Jct", "Taxila Museum", 8, 4],
+    ["Islamabad", "Taxila Jct", 40, 36]
+  ]
+}
