@@ -1,3 +1,4 @@
+
 // api.js - every call to the Flask backend lives here.
 async function request(url, options) {
   const res = await fetch(url, {
@@ -19,6 +20,7 @@ export const api = {
     request("/api/trips", { method: "POST", body: JSON.stringify({ title, request: req, plan }) }),
   deleteTrip: (id) => request(`/api/trips/${id}`, { method: "DELETE" }),
   feedback: (data) => request("/api/feedback", { method: "POST", body: JSON.stringify(data) }),
+  compare: (start, goal) => request("/api/compare", { method: "POST", body: JSON.stringify({ start, goal }) }),
 };
 
 export function duration(totalMinutes) {
