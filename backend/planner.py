@@ -1,7 +1,9 @@
 # planner.py - the AI part of Smart Attock (A* search over a road graph).
 # Same style as Lab 8: get_g, get_h, get_f, a sorted frontier of paths and
 # a visited list. The graph now comes from the database instead of a JSON file.
-
+import math
+import time
+from itertools import permutations
 import math
 from itertools import permutations
 
@@ -91,6 +93,78 @@ class Planner:
 
     def path_km(self, path):
         return sum(self.road_km[(path[i], path[i + 1])] for i in range(len(path) - 1))
+
+    # ---------- other permitted search strategies (for comparison) ----------
+    # Every strategy uses the same frontier-of-paths + visited-list style as A*.
+    # Only the rule for choosing the next path from the frontier is different:
+    #   BFS  : oldest path first (FIFO)         -> fewest roads, ignores minutes
+    #   DFS  : newest path first (LIFO)         -> goes deep, first path found
+    #   UCS  : smallest g(n)                    -> cheapest route, no heuristic
+    #   GBFS : smallest h(n)                    -> looks only at the estimate
+    #   A*   : smallest f(n) = g(n) + h(n)      -> cheapest route, fewer nodes
+    METHODS = ["BFS", "DFS", "UCS", "GBFS", "A*"]
+
+    def search(self, start, goal, method="A*"):
+        """Run one search strategy. Returns a dict with the path, its cost in
+        minutes, km, how many nodes were expanded and the run time.
+        If the goal cannot be reached: found = False and path = None."""
+        if method not in self.METHODS:
+            raise ValueError("Unknown method: " + str(method))
+        if start not in self.graph or goal not in self.graph:
+            raise ValueError("Unknown start or goal.")
+
+        heuristic = self.build_heuristic(goal)
+        began = time.perf_counter()
+        frontier = [[start]]
+        visited = []
+        order = []                       # nodes in the order they were expanded
+        result = None
+
+        while frontier:
+            if method == "BFS":
+                path = frontier.pop(0)
+            elif method == "DFS":
+                path = frontier.pop()
+            else:
+                if method == "UCS":
+                    frontier.sort(key=lambda p: self.get_g(p))
+                elif method == "GBFS":
+                    frontier.sort(key=lambda p: self.get_h(p, heuristic))
+                else:
+                    frontier.sort(key=lambda p: self.get_f(p, heuristic))
+                path = frontier.pop(0)
+
+            node = path[-1]
+            if node in visited:
+                continue
+            visited.append(node)
+            order.append(node)
+
+            if node == goal:
+                result = path
+                break
+            for neighbour in self.graph[node]:
+                if neighbour not in visited:
+                    frontier.append(path + [neighbour])
+
+        elapsed = (time.perf_counter() - began) * 1000
+        if result is None:
+            return {"method": method, "found": False, "path": None, "minutes": None,
+                    "km": None, "expanded": len(visited), "order": order,
+                    "time_ms": round(elapsed, 3)}
+        return {"method": method, "found": True, "path": result,
+                "minutes": self.get_g(result), "km": self.path_km(result),
+                "expanded": len(visited), "order": order,
+                "time_ms": round(elapsed, 3)}
+
+    def compare(self, start, goal):
+        """Run all five strategies on the same start/goal and mark the cheapest."""
+        rows = [self.search(start, goal, m) for m in self.METHODS]
+        found = [r["minutes"] for r in rows if r["found"]]
+        best = min(found) if found else None
+        for r in rows:
+            r["optimal"] = r["found"] and r["minutes"] == best
+        return rows
 
     # ---------- interests ----------
     def matched(self, name, interests):
