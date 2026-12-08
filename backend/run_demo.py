@@ -13,3 +13,12 @@ with app.app_context():
     for s in plan["stops"]:
         print(s["order"], s["name"], "| arrive", s["arrive"], "| leave", s["leave"], "| drive", s["travel_minutes"], "min")
     print("Summary:", plan["summary"])
+
+# ---- unreachable goal: a place that no road connects to ----
+print()
+print("=== Unreachable goal ===")
+p.graph["Island Fort"] = {}
+p.nodes["Island Fort"] = {"lat": 33.95, "lng": 72.10, "kind": "place"}
+for method in p.METHODS:
+    r = p.search("Attock City", "Island Fort", method)
+    print(method, "| found:", r["found"], "| nodes expanded:", r["expanded"])
