@@ -16,3 +16,6 @@ backend/instance/
 Thumbs.db
 .vscode/
 .idea/
+
+# tests
+.pytest_cache/
