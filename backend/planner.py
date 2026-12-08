@@ -1,10 +1,9 @@
 # planner.py - the AI part of Smart Attock (A* search over a road graph).
 # Same style as Lab 8: get_g, get_h, get_f, a sorted frontier of paths and
 # a visited list. The graph now comes from the database instead of a JSON file.
+
 import math
 import time
-from itertools import permutations
-import math
 from itertools import permutations
 
 from scoring import score_place
@@ -89,10 +88,11 @@ class Planner:
                 return result
             for nb in self.graph[node]:
                 frontier.append(path + [nb])
-        return None, None, 0
+        return None, None, len(visited)      # goal unreachable
 
     def path_km(self, path):
         return sum(self.road_km[(path[i], path[i + 1])] for i in range(len(path) - 1))
+
 
     # ---------- other permitted search strategies (for comparison) ----------
     # Every strategy uses the same frontier-of-paths + visited-list style as A*.
@@ -179,6 +179,10 @@ class Planner:
         stops, skipped, score = [], [], 0
         for name in order:
             path, cost, explored = self.a_star(here, name)
+            if path is None:
+                # no road connects the last stop to this place
+                skipped.append({"name": name, "reason": "No road route exists from " + here + " to " + name + "."})
+                continue
             arrive = clock + cost
             p = self.places[name]
             open_m, close_m, visit = to_minutes(p["open"]), to_minutes(p["close"]), p["visit_minutes"]
