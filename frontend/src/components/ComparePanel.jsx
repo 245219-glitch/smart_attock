@@ -44,6 +44,10 @@ export default function ComparePanel({ setup }) {
         </div>
         {error && <p className="message error">{error}</p>}
 
+        {rows && !rows.some((r) => r.found) && (
+          <p className="message error">No road route exists between {start} and {goal}. All five algorithms searched the whole map and found no path.</p>
+        )}
+
         {rows && (
           <div className="table-wrap">
             <table className="compare-table">
