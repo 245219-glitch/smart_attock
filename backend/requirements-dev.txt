@@ -1,1 +1,5 @@
+# Tests, benchmarks and model training (not needed to serve the site)
+-r requirements.txt
 pytest>=8.0
+scikit-learn>=1.4
+numpy>=1.26

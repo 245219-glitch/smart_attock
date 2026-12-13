@@ -1,4 +1,4 @@
-export default function Hero({ placeCount }) {
+export default function Hero({ placeCount, roadCount }) {
   return (
     <section className="hero" id="top">
       <svg className="water" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
@@ -38,21 +38,21 @@ export default function Hero({ placeCount }) {
       </svg>
 
       <div className="hero-inner">
-        <p className="pill"><span className="dot" />Day-trip planner for Attock and nearby</p>
-        <h1>Plan your Attock day before you leave home.</h1>
+        <p className="pill"><span className="dot" />Smart Tourism · Attock, Taxila and Islamabad</p>
+        <h1>Plan your day out before you leave home.</h1>
         <p className="lead">
-          Pick the places, set your hours and tell us what you enjoy. Smart Attock finds the quickest
-          order to visit them and checks that each stop is open when you arrive.
+          Pick the places, set your hours and tell us what you enjoy. Smart Tourism searches the road graph for
+          the fastest or shortest drives, works around closed roads and checks that each stop is open when you arrive.
         </p>
         <div className="hero-actions">
           <a className="btn primary" href="#plan">Plan my trip</a>
           <a className="btn glass" href="#how">See how it works</a>
         </div>
         <dl className="hero-facts">
-          <div><dt>{placeCount || "6"}</dt><dd>places around Attock</dd></div>
-          <div><dt>A*</dt><dd>finds each drive</dd></div>
-          <div><dt>Open</dt><dd>hours checked on arrival</dd></div>
-        </dl>
+          <div><dt>{placeCount || "24"}</dt><dd>places from Attock to Islamabad</dd></div>
+          <div><dt>{roadCount || "57"}</dt><dd>roads in the search graph</dd></div>
+          <div><dt>5</dt><dd>search algorithms to compare</dd></div>
+                  </dl>
       </div>
       <p className="hero-note">The clear Kabul River meets the silty Indus near Attock Khurd. For a stretch, the two colours run side by side.</p>
     </section>

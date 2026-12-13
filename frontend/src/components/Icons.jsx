@@ -14,4 +14,9 @@ export const Icons = {
   star: (p) => <svg {...base} {...p}><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" /></svg>,
   route: (p) => <svg {...base} {...p}><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7" /></svg>,
   spark: (p) => <svg {...base} {...p}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18" /></svg>,
+  religious: (p) => <svg {...base} {...p}><path d="M4 21h16M6 21v-8h12v8M12 3c-3 3-5 5-5 8h10c0-3-2-5-5-8zM10 21v-4h4v4" /></svg>,
+  family: (p) => <svg {...base} {...p}><circle cx="8" cy="6" r="2.5" /><circle cx="16.5" cy="8.5" r="2" /><path d="M4 21v-6a4 4 0 0 1 8 0v6M13 21v-4a3.5 3.5 0 0 1 7 0v4" /></svg>,
+  adventure: (p) => <svg {...base} {...p}><path d="M3 20l6-11 4 6 3-4 5 9zM9 9l2-4 2 4" /></svg>,
+  food: (p) => <svg {...base} {...p}><path d="M4 11h16a8 8 0 0 1-16 0zM8 7c0-2 2-2 2-4M12 7c0-2 2-2 2-4M16 7c0-2 2-2 2-4" /></svg>,
+  block: (p) => <svg {...base} {...p}><circle cx="12" cy="12" r="9" /><path d="M6 6l12 12" /></svg>,
 };

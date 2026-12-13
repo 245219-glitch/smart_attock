@@ -1,46 +1,52 @@
-# seed.py - keeps the database in step with data/places.json
+# seed.py - loads data/places.json into the database.
+# The graph tables are reloaded whenever the dataset "version" changes, so
+# editing the JSON and bumping the version is enough. Trips and feedback are kept.
 import json
 import os
 
-from models import db, Node, Place, Road, Interest
+from models import db, Meta, Node, Place, Road, Interest
 
 BASE = os.path.dirname(os.path.abspath(__file__))
+DATA_FILE = os.path.join(BASE, "data", "places.json")
+GRAPH_TABLES = [Road, Place, Interest, Node]          # drop order (children first)
 
 
-def sync_seed():
-    """Add anything from places.json that the database does not have yet.
-    Safe to run on every start: existing rows, saved trips and ratings are
-    never changed or deleted. Returns how many rows were added."""
-    with open(os.path.join(BASE, "data", "places.json"), encoding="utf-8") as f:
-        data = json.load(f)
+def load_data():
+    with open(DATA_FILE, encoding="utf-8") as f:
+        return json.load(f)
 
-    added = 0
-    have_nodes = {n.name for n in Node.query.all()}
-    for name, n in data["nodes"].items():
-        if name not in have_nodes:
-            db.session.add(Node(name=name, lat=n["lat"], lng=n["lng"], kind=n["kind"]))
-            added += 1
-    db.session.flush()
 
-    have_places = {p.name for p in Place.query.all()}
-    for name, p in data["places"].items():
-        if name not in have_places:
-            db.session.add(Place(name=name, open=p["open"], close=p["close"],
-                                 visit_minutes=p["visit_minutes"], tags=",".join(p["tags"]),
-                                 description=p["description"]))
-            added += 1
+def seed(force=False):
+    """Returns True if the graph tables were (re)loaded."""
+    data = load_data()
+    version = str(data.get("version", 1))
+    row = db.session.get(Meta, "data_version")
+    if not force and row is not None and row.value == version and Node.query.first() is not None:
+        return False
 
-    have_roads = {frozenset((r.a, r.b)) for r in Road.query.all()}
-    for a, b, minutes, km in data["roads"]:
-        if frozenset((a, b)) not in have_roads:
-            db.session.add(Road(a=a, b=b, minutes=minutes, km=km))
-            added += 1
-
-    have_interests = {i.name for i in Interest.query.all()}
-    for name in data["interests"]:
-        if name not in have_interests:
-            db.session.add(Interest(name=name))
-            added += 1
-
+    # drop and recreate the graph tables so schema changes are picked up too
     db.session.commit()
-    return added
+    for model in GRAPH_TABLES:
+        model.__table__.drop(db.engine, checkfirst=True)
+    for model in reversed(GRAPH_TABLES):
+        model.__table__.create(db.engine, checkfirst=True)
+
+    for name, n in data["nodes"].items():
+        db.session.add(Node(name=name, lat=n["lat"], lng=n["lng"], kind=n["kind"]))
+    db.session.flush()
+    for name, p in data["places"].items():
+        db.session.add(Place(name=name, open=p["open"], close=p["close"],
+                             visit_minutes=p["visit_minutes"], tags=",".join(p["tags"]),
+                             description=p["description"]))
+    for r in data["roads"]:
+        db.session.add(Road(id=r["id"], a=r["a"], b=r["b"], kind=r.get("type", "local"),
+                            minutes=r["minutes"], km=r["km"], closed=bool(r.get("closed")),
+                            reason=r.get("reason", "")))
+    for i in data["interests"]:
+        db.session.add(Interest(name=i))
+    if row is None:
+        db.session.add(Meta(key="data_version", value=version))
+    else:
+        row.value = version
+    db.session.commit()
+    return True

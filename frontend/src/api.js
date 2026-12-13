@@ -1,26 +1,50 @@
 // api.js - every call to the Flask backend lives here.
-async function request(url, options) {
-  const res = await fetch(url, {
-    headers: { "Content-Type": "application/json" },
-    ...options,
-  });
+
+// Anonymous id for this browser, so saved trips are private to it.
+function clientId() {
+  const KEY = "smart-tourism-client";
+  try {
+    let id = localStorage.getItem(KEY);
+    if (!id) {
+      id = (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+      localStorage.setItem(KEY, id);
+    }
+    return id;
+  } catch {
+    if (!clientId.fallback) clientId.fallback = "session-" + Math.random().toString(36).slice(2, 14);
+    return clientId.fallback;
+  }
+}
+
+async function request(url, options = {}) {
+  let res;
+  try {
+    res = await fetch(url, {
+      ...options,
+      headers: { "Content-Type": "application/json", "X-Client-Id": clientId(), ...(options.headers || {}) },
+    });
+  } catch {
+    throw new Error("Cannot reach the server. Check your connection and try again.");
+  }
   let data = null;
   try { data = await res.json(); } catch { /* empty body */ }
   if (!res.ok) throw new Error((data && data.error) || `Request failed (${res.status})`);
   return data;
 }
 
+const post = (url, body) => request(url, { method: "POST", body: JSON.stringify(body) });
+
 export const api = {
   setup: () => request("/api/setup"),
-  plan: (payload) => request("/api/plan", { method: "POST", body: JSON.stringify(payload) }),
-  compare: (start, goal, extra = {}) =>
-    request("/api/compare", { method: "POST", body: JSON.stringify({ start, goal, ...extra }) }),
+  plan: (payload) => post("/api/plan", payload),
   trips: () => request("/api/trips"),
   trip: (id) => request(`/api/trips/${id}`),
-  saveTrip: (title, req, plan) =>
-    request("/api/trips", { method: "POST", body: JSON.stringify({ title, request: req, plan }) }),
+  saveTrip: (title, req) => post("/api/trips", { title, request: req }),
   deleteTrip: (id) => request(`/api/trips/${id}`, { method: "DELETE" }),
-  feedback: (data) => request("/api/feedback", { method: "POST", body: JSON.stringify(data) }),
+  feedback: (data) => post("/api/feedback", data),
+  compare: (body) => post("/api/compare", body),
+  benchmark: (body) => post("/api/benchmark", body),
+  heuristic: () => request("/api/heuristic-check"),
 };
 
 export function duration(totalMinutes) {
@@ -34,6 +58,12 @@ export function duration(totalMinutes) {
 
 export const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 
-// a road is identified by "A|B" so it can be stored in the form state
-export const roadKey = (r) => `${r.a}|${r.b}`;
-export const keyToPair = (k) => k.split("|");
+export const METHOD_NAMES = {
+  "A*": "A* search",
+  UCS: "Uniform-cost search",
+  GBFS: "Greedy best-first",
+  BFS: "Breadth-first search",
+  DFS: "Depth-first search",
+};
+
+export const METRIC_NAMES = { minutes: "Fastest (minutes)", km: "Shortest (km)" };

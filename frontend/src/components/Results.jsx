@@ -1,12 +1,12 @@
 import { useState } from "react";
-import { cap, duration } from "../api";
+import { cap, duration, METHOD_NAMES, METRIC_NAMES } from "../api";
 import { Icons } from "./Icons";
 
-function Stat({ icon: Icon, label, value }) {
+function Stat({ icon: Icon, label, value, sub }) {
   return (
     <div className="stat">
       <Icon width="20" height="20" />
-      <div><dt>{label}</dt><dd>{value}</dd></div>
+      <div><dt>{label}</dt><dd>{value}{sub && <small>{sub}</small>}</dd></div>
     </div>
   );
 }
@@ -15,7 +15,7 @@ function Rating({ onRate }) {
   const [hover, setHover] = useState(0);
   const [value, setValue] = useState(0);
   const [done, setDone] = useState(false);
-  if (done) return <p className="thanks">Thanks! Your rating helps improve future plans.</p>;
+  if (done) return <p className="thanks">Thanks! Ratings are stored as real training data for the model.</p>;
   return (
     <div className="rating">
       <span>How good is this plan?</span>
@@ -33,9 +33,20 @@ function Rating({ onRate }) {
   );
 }
 
+function skipKind(reason) {
+  if (reason.startsWith("No path")) return "nopath";
+  if (reason.startsWith("Closed on arrival")) return "closed";
+  if (reason.startsWith("Too little time") || reason.startsWith("Not enough time")) return "time";
+  return "other";
+}
+
+const SKIP_LABEL = { nopath: "No path", closed: "Closed", time: "No time", other: "Left out" };
+
 export default function Results({ plan, onSave, onRate, saved }) {
   const s = plan.summary;
+  const set = plan.settings;
   const [title, setTitle] = useState("");
+  const algo = METHOD_NAMES[set.method] || set.method;
 
   return (
     <section className="results show" id="results" aria-live="polite">
@@ -44,8 +55,6 @@ export default function Results({ plan, onSave, onRate, saved }) {
           <h2>Your trip</h2>
           <p className="sub">
             {s.places_visited} of {s.places_requested} places fit your day, starting from {plan.start.name} at {plan.depart}.
-            {" "}Route priority: {s.objective === "km" ? "shortest distance" : "fastest"}
-            {s.closed_roads > 0 && `, ${s.closed_roads} road${s.closed_roads === 1 ? "" : "s"} closed`}.
           </p>
         </div>
         <form className="save" onSubmit={(e) => { e.preventDefault(); onSave(title); }}>
@@ -56,16 +65,22 @@ export default function Results({ plan, onSave, onRate, saved }) {
         </form>
       </div>
 
+      <p className="settings-line">
+        <span>{algo}</span><span>{METRIC_NAMES[set.metric]}</span>
+        <span>{set.closed_roads.length} road{set.closed_roads.length === 1 ? "" : "s"} closed</span>
+        <span>{set.scorer === "model" ? "Ranked by learned model" : "Ranked by interest match"}</span>
+      </p>
+
       <dl className="stats">
-        <Stat icon={Icons.flag} label="Back by" value={s.finish} />
-        <Stat icon={Icons.car} label="Driving" value={duration(s.travel_minutes)} />
-        <Stat icon={Icons.route} label="Distance" value={`${s.total_km} km`} />
+        <Stat icon={Icons.flag} label={s.back_home ? "Back home by" : "Last stop ends"} value={s.finish} />
+        <Stat icon={Icons.car} label="Driving" value={duration(s.travel_minutes)} sub={`${s.travel_km} km`} />
         <Stat icon={Icons.pin} label="At the places" value={duration(s.visit_minutes)} />
         <Stat icon={Icons.hourglass} label="Waiting" value={duration(s.wait_minutes)} />
       </dl>
 
       {plan.stops.length === 0 ? (
-        <div className="empty"><p>None of the chosen places fit. Try leaving earlier, allowing more hours or choosing different places.</p></div>
+        <div className="empty"><p>None of the chosen places fit. See the reasons below: try leaving earlier,
+          allowing more hours, reopening a road or choosing different places.</p></div>
       ) : (
         <ol className="timeline">
           <li className="begin">
@@ -91,13 +106,33 @@ export default function Results({ plan, onSave, onRate, saved }) {
               </div>
             </li>
           ))}
+          {plan.return_leg && (
+            <li className="begin end">
+              <div className="leg">
+                {duration(plan.return_leg.travel_minutes)} drive home, {plan.return_leg.travel_km} km
+                {plan.return_leg.route_names.length > 2 && ` via ${plan.return_leg.route_names.slice(1, -1).join(", ")}`}
+              </div>
+              <span className="num start">S</span>
+              <strong>Back at {plan.start.name} at {plan.return_leg.arrive}</strong>
+            </li>
+          )}
         </ol>
       )}
 
       {plan.skipped.length > 0 && (
         <div className="block skipped">
           <h3>Left out of this plan</h3>
-          <ul>{plan.skipped.map((i) => <li key={i.name}><strong>{i.name}: </strong>{i.reason}</li>)}</ul>
+          <ul className="skip-list">
+            {plan.skipped.map((i) => {
+              const kind = skipKind(i.reason);
+              return (
+                <li key={i.name}>
+                  <span className={"badge skip " + kind}>{SKIP_LABEL[kind]}</span>
+                  <span><strong>{i.name}. </strong>{i.reason}</span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
 
@@ -110,22 +145,25 @@ export default function Results({ plan, onSave, onRate, saved }) {
 
       {plan.stops.length > 0 && (
         <details className="astar">
-          <summary>How A* chose each drive ({s.nodes_explored} nodes explored in total)</summary>
+          <summary>How {algo} chose each drive ({s.nodes_explored} nodes expanded, {s.search_ms} ms of search)</summary>
           <div className="table-wrap">
             <table>
-              <thead><tr>{["From", "To", "Route found", "Minutes", "Nodes explored"].map((h) => <th key={h}>{h}</th>)}</tr></thead>
+              <thead><tr>{["From", "To", "Route found", "Minutes", "Km", "Nodes expanded", "Time (ms)"].map((h) => <th key={h}>{h}</th>)}</tr></thead>
               <tbody>
                 {plan.stops.map((st) => (
                   <tr key={st.name}>
                     <td>{st.route_names[0]}</td><td>{st.name}</td>
-                    <td>{st.route_names.join(" > ")}</td><td>{st.travel_minutes}</td><td>{st.explored}</td>
+                    <td>{st.route_names.join(" › ")}</td><td>{st.travel_minutes}</td><td>{st.travel_km}</td>
+                    <td>{st.explored}</td><td>{st.search_ms}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <p className="hint">
-            The planner tried {s.orders_tried} visiting order{s.orders_tried === 1 ? "" : "s"} and kept the one that fits the most of what you enjoy in the least time.
+            Route searches run: {s.route_searches}. The itinerary search explored {s.itineraries_explored} partial
+            visiting order{s.itineraries_explored === 1 ? "" : "s"} (branch and bound) and kept the one that fits
+            the most of what you enjoy, then the earliest finish. Total planning time {s.planning_ms} ms.
           </p>
         </details>
       )}
