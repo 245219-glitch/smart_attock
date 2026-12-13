@@ -3,6 +3,7 @@ import L from "leaflet";
 
 const OLIVE = "#5E6C37";
 const MARIGOLD = "#F0A21A";
+const LAPIS = "#26449B";
 
 function pinIcon(text, isStart) {
   return L.divIcon({
@@ -18,7 +19,6 @@ export default function MapView({ setup, selected, plan, closed = [] }) {
   const markers = useRef({});
   const layer = useRef(null);
   const roadLayer = useRef(null);
-  const token = useRef(0);
   const [legend, setLegend] = useState("Tick places to see them on the map.");
 
   // create map once
@@ -82,19 +82,24 @@ export default function MapView({ setup, selected, plan, closed = [] }) {
     }
   }, [selected, plan, closed]);
 
-  // draw plan
+  // draw the plan: the exact route A* found through the project's road graph
   useEffect(() => {
     if (!map.current || !plan) { layer.current && layer.current.clearLayers(); return; }
     const m = map.current;
-    const my = ++token.current;
     layer.current.clearLayers();
 
     const points = [[plan.start.lat, plan.start.lng]];
-    const line = plan.stops.flatMap((s) => s.route_coords);
-    let fallback = null;
-    if (line.length > 1) {
-      fallback = L.polyline(line, { color: MARIGOLD, weight: 5, dashArray: "9 9", lineCap: "round" }).addTo(layer.current);
-    }
+
+    // one line per drive leg: white outline underneath, coloured line on top
+    let from = plan.start.name;
+    plan.stops.forEach((s) => {
+      L.polyline(s.route_coords, { color: "#fff", weight: 9, opacity: 0.95, lineCap: "round", lineJoin: "round" }).addTo(layer.current);
+      L.polyline(s.route_coords, { color: LAPIS, weight: 5, lineCap: "round", lineJoin: "round" })
+        .bindTooltip(`Drive ${s.order}: ${from} → ${s.name} · ${s.travel_minutes} min, ${s.travel_km} km`, { sticky: true })
+        .addTo(layer.current);
+      from = s.name;
+    });
+
     L.marker([plan.start.lat, plan.start.lng], { icon: pinIcon("S", true) })
       .bindPopup(`<b>Start: ${plan.start.name}</b><br>Leave at ${plan.depart}`).addTo(layer.current);
     plan.stops.forEach((s) => {
@@ -104,26 +109,9 @@ export default function MapView({ setup, selected, plan, closed = [] }) {
     });
 
     if (points.length < 2) { m.setView(points[0], 11); setLegend("No stops to draw for this plan."); return; }
-    m.fitBounds(points, { padding: [50, 50] });
-    setLegend("Dashed line: route through the project road graph. Looking for the real road line…");
-
-    // optional real road line from the public OSRM demo server
-    const stops = [plan.start, ...plan.stops];
-    const coords = stops.map((p) => `${p.lng},${p.lat}`).join(";");
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 7000);
-    fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`, { signal: ctrl.signal })
-      .then((r) => r.json())
-      .then((res) => {
-        if (res.code === "Ok" && my === token.current) {
-          if (fallback) layer.current.removeLayer(fallback);
-          L.geoJSON(res.routes[0].geometry, { style: { color: "#26449B", weight: 5, opacity: 0.9 } }).addTo(layer.current);
-          setLegend("Blue line: road route from OpenStreetMap routing. Times in the plan come from the project's A* road graph.");
-        }
-      })
-      .catch(() => { if (my === token.current) setLegend("Dashed line: route through the project road graph (live road line not available offline)."); })
-      .finally(() => clearTimeout(timer));
-    return () => { clearTimeout(timer); ctrl.abort(); };
+    const all = plan.stops.flatMap((s) => s.route_coords).concat(points);
+    m.fitBounds(all, { padding: [50, 50] });
+    setLegend("Blue line: the route found by A* through the project road graph (straight segments between map points). Hover a leg for its time and distance.");
   }, [plan]);
 
   return (
