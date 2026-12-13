@@ -8,7 +8,7 @@ from flask_cors import CORS
 
 from models import db, Node, Place, Road, Interest, Trip, Feedback
 from planner import Planner
-from seed import seed_if_empty
+from seed import sync_seed
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 DIST = os.path.join(BASE, "..", "frontend", "dist")   # built React app (optional)
@@ -42,7 +42,7 @@ def reset_planner():
 
 with app.app_context():
     db.create_all()
-    seed_if_empty()
+    sync_seed()
 
 
 # ---------------------------------------------------------------- planner API
@@ -63,10 +63,13 @@ def plan():
         result = get_planner().plan_trip(
             start=body.get("start"), selected=body.get("places", []),
             depart_text=body.get("depart"), hours=body.get("hours"),
-            interests=body.get("interests", []))
+            interests=body.get("interests", []),
+            objective=body.get("objective", "minutes"),
+            closed_roads=body.get("closed_roads"))
     except ValueError as e:
         return jsonify({"ok": False, "error": str(e)}), 400
     return jsonify({"ok": True, "plan": result})
+
 
 # ---------------------------------------------------------------- compare search algorithms
 @app.post("/api/compare")
@@ -79,7 +82,13 @@ def compare():
         return jsonify({"ok": False, "error": "Please choose a starting point."}), 400
     if goal not in p.places:
         return jsonify({"ok": False, "error": "Please choose a destination place."}), 400
-    return jsonify({"ok": True, "start": start, "goal": goal, "results": p.compare(start, goal)})
+    try:
+        blocked = p.parse_closed(body.get("closed_roads"))
+        results = p.compare(start, goal, body.get("objective", "minutes"), blocked)
+    except ValueError as e:
+        return jsonify({"ok": False, "error": str(e)}), 400
+    return jsonify({"ok": True, "start": start, "goal": goal, "results": results})
+
 
 # ---------------------------------------------------------------- saved trips
 def trip_json(t, full=False):
