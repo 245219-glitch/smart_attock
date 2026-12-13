@@ -1,6 +1,12 @@
-# planner.py - the AI part of Smart Attock (A* search over a road graph).
+# planner.py - the AI part of Smart Attock (search over a road graph).
 # Same style as Lab 8: get_g, get_h, get_f, a sorted frontier of paths and
-# a visited list. The graph now comes from the database instead of a JSON file.
+# a visited list. The graph comes from the database.
+#
+# Two competing objectives:
+#   "minutes" -> fastest route   (g = road minutes, h = straight km * 0.5)
+#   "km"      -> shortest route  (g = road km,      h = straight km * 1.0)
+# Obstacles: any road can be closed ("blocked"); the search then has to go
+# around it, or report that no route exists.
 
 import math
 import time
@@ -8,7 +14,10 @@ from itertools import permutations
 
 from scoring import score_place
 
-MIN_PER_KM = 0.5   # 120 km/h straight line -> heuristic never overestimates
+MIN_PER_KM = 0.5     # 120 km/h in a straight line: never faster than a real road
+KM_PER_KM = 1.0      # a road is never shorter than the straight line
+OBJECTIVES = ("minutes", "km")
+MAX_PLACES = 8       # 8! = 40320 visiting orders is still quick
 
 
 def to_minutes(text):
@@ -25,6 +34,8 @@ def to_clock(minutes):
 
 
 class Planner:
+    METHODS = ["BFS", "DFS", "UCS", "GBFS", "A*"]
+
     def __init__(self, nodes, places, roads, interests):
         """nodes: name->{lat,lng,kind}; places: name->{open,close,visit_minutes,tags,description}
         roads: [(a,b,minutes,km)]; interests: [str]"""
@@ -32,14 +43,37 @@ class Planner:
         self.places = places
         self.interests_list = interests
         self.starts = [n for n, v in nodes.items() if v["kind"] == "start"]
-        self.graph = {n: {} for n in nodes}
+        self.roads = [(a, b, minutes, km) for a, b, minutes, km in roads]
+
+        # one weighted graph per objective (roads work both ways)
+        self.weights = {"minutes": {n: {} for n in nodes}, "km": {n: {} for n in nodes}}
+        self.graph = self.weights["minutes"]          # the "minutes" graph
         self.road_km = {}
-        for a, b, minutes, km in roads:
-            self.graph[a][b] = minutes
-            self.graph[b][a] = minutes
-            self.road_km[(a, b)] = km
-            self.road_km[(b, a)] = km
+        self.road_set = set()
+        for a, b, minutes, km in self.roads:
+            for x, y in ((a, b), (b, a)):
+                self.weights["minutes"][x][y] = minutes
+                self.weights["km"][x][y] = km
+                self.road_km[(x, y)] = km
+            self.road_set.add(frozenset((a, b)))
         self.leg_cache = {}
+
+    # ---------- obstacles (closed roads) ----------
+    def parse_closed(self, closed_roads):
+        """[[a, b], ...] -> frozenset of closed roads. Raises ValueError for bad input."""
+        blocked = set()
+        for pair in closed_roads or []:
+            if not isinstance(pair, (list, tuple)) or len(pair) != 2:
+                raise ValueError("Each closed road must be a pair of places.")
+            key = frozenset((str(pair[0]), str(pair[1])))
+            if key not in self.road_set:
+                raise ValueError("Unknown road: " + str(pair[0]) + " - " + str(pair[1]))
+            blocked.add(key)
+        return frozenset(blocked)
+
+    def neighbours(self, node, objective="minutes", blocked=frozenset()):
+        return [nb for nb in self.weights[objective].get(node, {})
+                if frozenset((node, nb)) not in blocked]
 
     # ---------- heuristic ----------
     def straight_km(self, a, b):
@@ -49,71 +83,47 @@ class Planner:
         x = math.sin(dlat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dlng / 2) ** 2
         return 6371 * 2 * math.asin(math.sqrt(x))
 
-    def build_heuristic(self, goal):
-        return {n: round(self.straight_km(n, goal) * MIN_PER_KM, 2) for n in self.graph}
+    def build_heuristic(self, goal, objective="minutes"):
+        factor = MIN_PER_KM if objective == "minutes" else KM_PER_KM
+        return {n: round(self.straight_km(n, goal) * factor, 2) for n in self.graph}
 
-    # ---------- A* (Lab 8 style) ----------
-    def get_g(self, path):
-        return sum(self.graph[path[i]][path[i + 1]] for i in range(len(path) - 1))
+    # ---------- g, h, f (Lab 8 style) ----------
+    def get_g(self, path, objective="minutes"):
+        w = self.weights[objective]
+        return sum(w[path[i]][path[i + 1]] for i in range(len(path) - 1))
 
     def get_h(self, path, heuristic):
         return heuristic[path[-1]]
 
-    def get_f(self, path, heuristic):
-        return self.get_g(path) + self.get_h(path, heuristic)
+    def get_f(self, path, heuristic, objective="minutes"):
+        return self.get_g(path, objective) + self.get_h(path, heuristic)
 
-    def a_star(self, start, goal, trace=None):
-        """Returns (path, minutes, nodes_explored). trace = optional list that
-        receives one dict per explored node (used by the 'How A* thinks' view)."""
-        key = (start, goal)
-        if key in self.leg_cache and trace is None:
-            return self.leg_cache[key]
-        heuristic = self.build_heuristic(goal)
-        frontier = [[start]]
-        visited = []
-        while frontier:
-            frontier.sort(key=lambda p: self.get_f(p, heuristic))
-            path = frontier.pop(0)
-            node = path[-1]
-            if node in visited:
-                continue
-            visited.append(node)
-            if trace is not None:
-                trace.append({"node": node, "path": path, "g": self.get_g(path),
-                              "h": self.get_h(path, heuristic),
-                              "f": round(self.get_f(path, heuristic), 1)})
-            if node == goal:
-                result = (path, self.get_g(path), len(visited))
-                self.leg_cache[key] = result
-                return result
-            for nb in self.graph[node]:
-                frontier.append(path + [nb])
-        return None, None, len(visited)      # goal unreachable
+    def path_minutes(self, path):
+        return self.get_g(path, "minutes")
 
     def path_km(self, path):
-        return sum(self.road_km[(path[i], path[i + 1])] for i in range(len(path) - 1))
+        return round(sum(self.road_km[(path[i], path[i + 1])] for i in range(len(path) - 1)), 1)
 
-
-    # ---------- other permitted search strategies (for comparison) ----------
-    # Every strategy uses the same frontier-of-paths + visited-list style as A*.
+    # ---------- search strategies ----------
+    # Every strategy uses the same frontier-of-paths + visited-list style.
     # Only the rule for choosing the next path from the frontier is different:
-    #   BFS  : oldest path first (FIFO)         -> fewest roads, ignores minutes
+    #   BFS  : oldest path first (FIFO)         -> fewest roads, ignores the cost
     #   DFS  : newest path first (LIFO)         -> goes deep, first path found
     #   UCS  : smallest g(n)                    -> cheapest route, no heuristic
     #   GBFS : smallest h(n)                    -> looks only at the estimate
     #   A*   : smallest f(n) = g(n) + h(n)      -> cheapest route, fewer nodes
-    METHODS = ["BFS", "DFS", "UCS", "GBFS", "A*"]
-
-    def search(self, start, goal, method="A*"):
-        """Run one search strategy. Returns a dict with the path, its cost in
-        minutes, km, how many nodes were expanded and the run time.
+    def search(self, start, goal, method="A*", objective="minutes", blocked=frozenset(), trace=None):
+        """Run one search strategy. Returns a dict with the path, its cost in the
+        chosen objective, minutes, km, nodes expanded and run time.
         If the goal cannot be reached: found = False and path = None."""
         if method not in self.METHODS:
             raise ValueError("Unknown method: " + str(method))
+        if objective not in OBJECTIVES:
+            raise ValueError("Choose fastest (minutes) or shortest (km).")
         if start not in self.graph or goal not in self.graph:
             raise ValueError("Unknown start or goal.")
 
-        heuristic = self.build_heuristic(goal)
+        heuristic = self.build_heuristic(goal, objective)
         began = time.perf_counter()
         frontier = [[start]]
         visited = []
@@ -127,11 +137,11 @@ class Planner:
                 path = frontier.pop()
             else:
                 if method == "UCS":
-                    frontier.sort(key=lambda p: self.get_g(p))
+                    frontier.sort(key=lambda p: self.get_g(p, objective))
                 elif method == "GBFS":
                     frontier.sort(key=lambda p: self.get_h(p, heuristic))
                 else:
-                    frontier.sort(key=lambda p: self.get_f(p, heuristic))
+                    frontier.sort(key=lambda p: self.get_f(p, heuristic, objective))
                 path = frontier.pop(0)
 
             node = path[-1]
@@ -139,32 +149,49 @@ class Planner:
                 continue
             visited.append(node)
             order.append(node)
+            if trace is not None:
+                trace.append({"node": node, "path": path, "g": self.get_g(path, objective),
+                              "h": self.get_h(path, heuristic),
+                              "f": round(self.get_f(path, heuristic, objective), 1)})
 
             if node == goal:
                 result = path
                 break
-            for neighbour in self.graph[node]:
+            for neighbour in self.neighbours(node, objective, blocked):
                 if neighbour not in visited:
                     frontier.append(path + [neighbour])
 
         elapsed = (time.perf_counter() - began) * 1000
-        if result is None:
-            return {"method": method, "found": False, "path": None, "minutes": None,
-                    "km": None, "expanded": len(visited), "order": order,
-                    "time_ms": round(elapsed, 3)}
-        return {"method": method, "found": True, "path": result,
-                "minutes": self.get_g(result), "km": self.path_km(result),
-                "expanded": len(visited), "order": order,
-                "time_ms": round(elapsed, 3)}
+        out = {"method": method, "objective": objective, "found": result is not None,
+               "path": result, "cost": None, "minutes": None, "km": None,
+               "expanded": len(visited), "order": order, "time_ms": round(elapsed, 3)}
+        if result is not None:
+            out["cost"] = self.get_g(result, objective)
+            out["minutes"] = self.path_minutes(result)
+            out["km"] = self.path_km(result)
+        return out
 
-    def compare(self, start, goal):
+    def compare(self, start, goal, objective="minutes", blocked=frozenset()):
         """Run all five strategies on the same start/goal and mark the cheapest."""
-        rows = [self.search(start, goal, m) for m in self.METHODS]
-        found = [r["minutes"] for r in rows if r["found"]]
-        best = min(found) if found else None
+        rows = [self.search(start, goal, m, objective, blocked) for m in self.METHODS]
+        costs = [r["cost"] for r in rows if r["found"]]
+        best = min(costs) if costs else None
         for r in rows:
-            r["optimal"] = r["found"] and r["minutes"] == best
+            r["optimal"] = r["found"] and abs(r["cost"] - best) < 1e-9
         return rows
+
+    def a_star(self, start, goal, trace=None, objective="minutes", blocked=frozenset()):
+        """A* only. Returns (path, cost in the chosen objective, nodes_explored);
+        path is None when the goal cannot be reached. trace = optional list that
+        receives one dict per explored node (used by the console demo)."""
+        key = (start, goal, objective, blocked)
+        if trace is None and key in self.leg_cache:
+            return self.leg_cache[key]
+        r = self.search(start, goal, "A*", objective, blocked, trace)
+        result = (r["path"], r["cost"], r["expanded"])
+        if trace is None:
+            self.leg_cache[key] = result
+        return result
 
     # ---------- interests ----------
     def matched(self, name, interests):
@@ -174,15 +201,16 @@ class Planner:
         return score_place(self.places[name], interests, {"name": name})
 
     # ---------- simulate one visiting order ----------
-    def simulate(self, order, start, depart, budget, interests):
+    def simulate(self, order, start, depart, budget, interests, objective="minutes", blocked=frozenset()):
         clock, here, end_limit = depart, start, depart + budget
-        stops, skipped, score = [], [], 0
+        stops, skipped, score, km_total = [], [], 0, 0
         for name in order:
-            path, cost, explored = self.a_star(here, name)
+            path, _, explored = self.a_star(here, name, objective=objective, blocked=blocked)
             if path is None:
-                # no road connects the last stop to this place
+                # no open road connects the last stop to this place
                 skipped.append({"name": name, "reason": "No road route exists from " + here + " to " + name + "."})
                 continue
+            cost = self.path_minutes(path)            # driving time of the chosen route
             arrive = clock + cost
             p = self.places[name]
             open_m, close_m, visit = to_minutes(p["open"]), to_minutes(p["close"]), p["visit_minutes"]
@@ -196,12 +224,15 @@ class Planner:
             elif leave > end_limit:
                 skipped.append({"name": name, "reason": f"Does not fit in your {round(budget / 60, 1)} hours. You would finish at {to_clock(leave)}."})
             else:
-                stops.append({"name": name, "path": path, "travel": cost, "km": self.path_km(path),
+                km = self.path_km(path)
+                stops.append({"name": name, "path": path, "travel": cost, "km": km,
                               "explored": explored, "arrive": arrive, "wait": wait,
                               "begin": begin, "leave": leave})
                 score += self.score(name, interests)
+                km_total += km
                 clock, here = leave, name
-        return {"stops": stops, "skipped": skipped, "score": score, "end": clock}
+        return {"stops": stops, "skipped": skipped, "score": score, "end": clock,
+                "km_total": round(km_total, 1)}
 
     # ---------- data for the website ----------
     def get_setup(self):
@@ -212,9 +243,14 @@ class Planner:
                         "visit_minutes": p["visit_minutes"], "tags": p["tags"], "description": p["description"]}
                        for n, p in self.places.items()],
             "interests": self.interests_list,
+            "nodes": {n: {"lat": v["lat"], "lng": v["lng"], "kind": v["kind"]} for n, v in self.nodes.items()},
+            "roads": [{"a": a, "b": b, "minutes": m, "km": km} for a, b, m, km in self.roads],
+            "objectives": [{"value": "minutes", "label": "Fastest", "hint": "least driving time"},
+                           {"value": "km", "label": "Shortest", "hint": "fewest kilometres"}],
         }
 
-    def plan_trip(self, start, selected, depart_text, hours, interests):
+    def plan_trip(self, start, selected, depart_text, hours, interests,
+                  objective="minutes", closed_roads=None):
         if start not in self.starts:
             raise ValueError("Please choose a starting point.")
         try:
@@ -227,6 +263,9 @@ class Planner:
             raise ValueError("Please enter how many hours you have.")
         if hours < 1 or hours > 14:
             raise ValueError("Time available must be between 1 and 14 hours.")
+        if objective not in OBJECTIVES:
+            raise ValueError("Choose fastest (minutes) or shortest (km).")
+        blocked = self.parse_closed(closed_roads)
 
         interests = [i for i in interests if i in self.interests_list]
         selected = list(dict.fromkeys(selected))
@@ -240,16 +279,17 @@ class Planner:
             auto_picked = True
             if not selected:
                 raise ValueError("Choose at least one place or one interest.")
-        if len(selected) > 8:
-            raise ValueError("Please choose at most 8 places.")
+        if len(selected) > MAX_PLACES:
+            raise ValueError(f"Please choose at most {MAX_PLACES} places.")
 
         budget = hours * 60
-        best = None
+        best, best_tie = None, None
         for order in permutations(selected):
-            r = self.simulate(order, start, depart, budget, interests)
-            if best is None or r["score"] > best["score"] or \
-               (r["score"] == best["score"] and r["end"] < best["end"]):
-                best = r
+            r = self.simulate(order, start, depart, budget, interests, objective, blocked)
+            # same score -> prefer the better objective (less time, or fewer km)
+            tie = r["end"] if objective == "minutes" else r["km_total"]
+            if best is None or r["score"] > best["score"] or (r["score"] == best["score"] and tie < best_tie):
+                best, best_tie = r, tie
 
         stops_out, travel_t, visit_t, wait_t, explored_t = [], 0, 0, 0, 0
         for i, s in enumerate(best["stops"], start=1):
@@ -279,7 +319,9 @@ class Planner:
             "stops": stops_out, "skipped": best["skipped"], "suggestions": suggestions,
             "summary": {"places_visited": len(stops_out), "places_requested": len(selected),
                         "finish": to_clock(best["end"]), "total_minutes": int(best["end"] - depart),
-                        "travel_minutes": travel_t, "visit_minutes": visit_t, "wait_minutes": wait_t,
+                        "travel_minutes": travel_t, "total_km": best["km_total"],
+                        "visit_minutes": visit_t, "wait_minutes": wait_t,
                         "nodes_explored": explored_t, "orders_tried": math.factorial(len(selected)),
-                        "score": best["score"]},
+                        "score": best["score"], "objective": objective,
+                        "closed_roads": len(blocked)},
         }
