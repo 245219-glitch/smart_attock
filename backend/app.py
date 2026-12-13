@@ -1,202 +1,84 @@
-# app.py - Smart Attock Flask API with an SQLite database.
-# Run:  python app.py   ->  API on http://127.0.0.1:5000
-import json
-import os
+# test_ml.py - tests for the ML part (run: pytest -v)
+import numpy as np
+import pytest
 
-from flask import Flask, jsonify, request, send_from_directory
-from flask_cors import CORS
-
-from models import db, Node, Place, Road, Interest, Trip, Feedback
-from planner import Planner
-from seed import sync_seed
-
-BASE = os.path.dirname(os.path.abspath(__file__))
-DIST = os.path.join(BASE, "..", "frontend", "dist")   # built React app (optional)
-
-app = Flask(__name__, static_folder=None)
-app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
-    "DATABASE_URL", "sqlite:///" + os.path.join(BASE, "smart_attock.db"))
-app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
-CORS(app)                       # lets the Vite dev server (port 5173) call the API
-db.init_app(app)
-
-_planner = None
+from ml import predict as predict_module
+from ml.features import FEATURES, plan_features, to_vector
+from ml.simulate_data import generate, load_planner
+from ml.train import candidate_models, run, split_data
 
 
-def get_planner():
-    """Build the planner from the database (cached until data changes)."""
-    global _planner
-    if _planner is None:
-        nodes = {n.name: {"lat": n.lat, "lng": n.lng, "kind": n.kind} for n in Node.query.all()}
-        places = {p.name: p.to_dict() for p in Place.query.all()}
-        roads = [(r.a, r.b, r.minutes, r.km) for r in Road.query.all()]
-        interests = [i.name for i in Interest.query.order_by(Interest.name).all()]
-        _planner = Planner(nodes, places, roads, interests)
-    return _planner
+@pytest.fixture(scope="module")
+def small_data():
+    rows = generate(300, seed=7)
+    X = np.array([to_vector(r) for r in rows])
+    y = np.array([r["rating"] for r in rows], dtype=float)
+    return X, y
 
 
-def reset_planner():
-    global _planner
-    _planner = None
+def test_features_have_one_value_per_name():
+    planner = load_planner()
+    request = {"interests": ["history"], "hours": 8, "depart": "09:00", "objective": "minutes"}
+    plan = planner.plan_trip("Attock City", ["Attock Fort", "Kund Park"], "09:00", 8, ["history"])
+    f = plan_features(plan, request)
+    assert list(f) == FEATURES and len(to_vector(f)) == len(FEATURES)
+    assert 0 <= f["visited_ratio"] <= 1 and f["n_requested"] == 2
 
 
-with app.app_context():
-    db.create_all()
-    sync_seed()
+def test_simulated_ratings_are_1_to_5_and_not_all_equal(small_data):
+    _, y = small_data
+    assert set(np.unique(y)) <= {1.0, 2.0, 3.0, 4.0, 5.0}
+    assert len(np.unique(y)) >= 3
 
 
-# ---------------------------------------------------------------- planner API
-@app.get("/api/health")
-def health():
-    return jsonify({"ok": True, "places": Place.query.count(), "trips": Trip.query.count()})
+def test_split_sizes_add_up_and_do_not_overlap():
+    X = np.arange(1000, dtype=float).reshape(-1, 1)          # each row has a unique value
+    y = np.arange(1000, dtype=float)
+    Xtr, Xva, Xte, *_ = split_data(X, y)
+    assert len(Xtr) + len(Xva) + len(Xte) == 1000
+    train, val, test = set(Xtr.ravel()), set(Xva.ravel()), set(Xte.ravel())
+    assert not (train & val) and not (train & test) and not (val & test)
 
 
-@app.get("/api/setup")
-def setup():
-    return jsonify(get_planner().get_setup())
+def test_scaler_is_fitted_on_training_data_only(small_data):
+    """No leakage: the scaler's mean must equal the TRAIN mean, not the overall mean."""
+    X, y = small_data
+    Xtr, *_ = split_data(X, y)
+    pipeline = candidate_models()["Linear Regression"][0][1].fit(Xtr, split_data(X, y)[3])
+    assert np.allclose(pipeline.named_steps["scale"].mean_, Xtr.mean(axis=0))
+    assert not np.allclose(pipeline.named_steps["scale"].mean_, X.mean(axis=0))
 
 
-@app.post("/api/plan")
-def plan():
-    body = request.get_json(silent=True) or {}
-    try:
-        result = get_planner().plan_trip(
-            start=body.get("start"), selected=body.get("places", []),
-            depart_text=body.get("depart"), hours=body.get("hours"),
-            interests=body.get("interests", []),
-            objective=body.get("objective", "minutes"),
-            closed_roads=body.get("closed_roads"))
-    except ValueError as e:
-        return jsonify({"ok": False, "error": str(e)}), 400
-    return jsonify({"ok": True, "plan": result})
+def test_models_beat_the_baseline_on_validation(small_data):
+    X, y = small_data
+    results, sizes, _ = run(X, y)
+    baseline = next(r for r in results if r["baseline"])
+    for r in results:
+        if not r["baseline"]:
+            assert r["val"]["rmse"] < baseline["val"]["rmse"], r["name"]
+    assert sizes["train"] > sizes["val"] and sizes["train"] > sizes["test"]
 
 
-# ---------------------------------------------------------------- compare search algorithms
-@app.post("/api/compare")
-def compare():
-    """Run BFS, DFS, UCS, GBFS and A* on the same start/goal."""
-    body = request.get_json(silent=True) or {}
-    start, goal = body.get("start"), body.get("goal")
-    p = get_planner()
-    if start not in p.starts:
-        return jsonify({"ok": False, "error": "Please choose a starting point."}), 400
-    if goal not in p.places:
-        return jsonify({"ok": False, "error": "Please choose a destination place."}), 400
-    try:
-        blocked = p.parse_closed(body.get("closed_roads"))
-        results = p.compare(start, goal, body.get("objective", "minutes"), blocked)
-    except ValueError as e:
-        return jsonify({"ok": False, "error": str(e)}), 400
-    return jsonify({"ok": True, "start": start, "goal": goal, "results": results})
+def test_predict_returns_none_without_a_model(monkeypatch):
+    monkeypatch.setattr(predict_module, "MODEL_PATH", "does_not_exist.joblib")
+    monkeypatch.setattr(predict_module, "_tried", False)
+    monkeypatch.setattr(predict_module, "_bundle", None)
+    plan = load_planner().plan_trip("Attock City", ["Attock Fort"], "09:00", 8, [])
+    assert predict_module.predict_rating(plan, {"hours": 8, "depart": "09:00"}) is None
 
 
-# ---------------------------------------------------------------- saved trips
-def trip_json(t, full=False):
-    d = {"id": t.id, "title": t.title, "created_at": t.created_at.isoformat() + "Z"}
-    plan_ = json.loads(t.plan_json)
-    d["summary"] = plan_["summary"]
-    d["start"] = plan_["start"]["name"]
-    d["stops"] = [s["name"] for s in plan_["stops"]]
-    if full:
-        d["request"] = json.loads(t.request_json)
-        d["plan"] = plan_
-    return d
+def test_predict_gives_a_rating_between_1_and_5(monkeypatch, small_data):
+    X, y = small_data
+    results, _, _ = run(X, y)
+    winner = min((r for r in results if not r["baseline"]), key=lambda r: r["val"]["rmse"])
+    monkeypatch.setattr(predict_module, "_tried", True)
+    monkeypatch.setattr(predict_module, "_bundle", {"model": winner["model"], "name": winner["name"]})
+    plan = load_planner().plan_trip("Attock City", ["Attock Fort", "Kund Park"], "09:00", 8, ["history"])
+    out = predict_module.predict_rating(plan, {"interests": ["history"], "hours": 8, "depart": "09:00"})
+    assert 1 <= out["value"] <= 5 and out["model"] == winner["name"]
 
 
-@app.get("/api/trips")
-def list_trips():
-    trips = Trip.query.order_by(Trip.created_at.desc()).all()
-    return jsonify([trip_json(t) for t in trips])
-
-
-@app.post("/api/trips")
-def save_trip():
-    body = request.get_json(silent=True) or {}
-    if "plan" not in body or "request" not in body:
-        return jsonify({"ok": False, "error": "Missing plan or request."}), 400
-    title = (body.get("title") or "").strip()[:120] or "My Attock trip"
-    t = Trip(title=title, request_json=json.dumps(body["request"]), plan_json=json.dumps(body["plan"]))
-    db.session.add(t)
-    db.session.commit()
-    return jsonify({"ok": True, "trip": trip_json(t)}), 201
-
-
-@app.get("/api/trips/<int:trip_id>")
-def get_trip(trip_id):
-    t = db.get_or_404(Trip, trip_id)
-    return jsonify(trip_json(t, full=True))
-
-
-@app.delete("/api/trips/<int:trip_id>")
-def delete_trip(trip_id):
-    t = db.get_or_404(Trip, trip_id)
-    Feedback.query.filter_by(trip_id=t.id).update({"trip_id": None})
-    db.session.delete(t)
-    db.session.commit()
-    return jsonify({"ok": True})
-
-
-# ---------------------------------------------------------------- feedback (future training data)
-@app.post("/api/feedback")
-def add_feedback():
-    body = request.get_json(silent=True) or {}
-    try:
-        rating = int(body.get("rating"))
-    except (TypeError, ValueError):
-        return jsonify({"ok": False, "error": "Rating must be 1 to 5."}), 400
-    if not 1 <= rating <= 5:
-        return jsonify({"ok": False, "error": "Rating must be 1 to 5."}), 400
-    f = Feedback(trip_id=body.get("trip_id"), rating=rating,
-                 comment=(body.get("comment") or "")[:1000],
-                 request_json=json.dumps(body.get("request") or {}))
-    db.session.add(f)
-    db.session.commit()
-    return jsonify({"ok": True, "id": f.id}), 201
-
-
-@app.get("/api/feedback")
-def list_feedback():
-    rows = Feedback.query.order_by(Feedback.created_at.desc()).limit(200).all()
-    return jsonify([{"id": r.id, "trip_id": r.trip_id, "rating": r.rating, "comment": r.comment,
-                     "request": json.loads(r.request_json), "created_at": r.created_at.isoformat() + "Z"}
-                    for r in rows])
-
-
-# ---------------------------------------------------------------- places (admin CRUD)
-@app.get("/api/places")
-def list_places():
-    return jsonify([p.to_dict() for p in Place.query.order_by(Place.name).all()])
-
-
-@app.put("/api/places/<name>")
-def update_place(name):
-    p = db.get_or_404(Place, name)
-    b = request.get_json(silent=True) or {}
-    for field in ("open", "close", "description"):
-        if field in b:
-            setattr(p, field, str(b[field]))
-    if "visit_minutes" in b:
-        p.visit_minutes = int(b["visit_minutes"])
-    if "tags" in b:
-        p.tags = ",".join(b["tags"])
-    db.session.commit()
-    reset_planner()
-    return jsonify({"ok": True, "place": p.to_dict()})
-
-
-# ---------------------------------------------------------------- serve the built React app
-@app.get("/", defaults={"path": ""})
-@app.get("/<path:path>")
-def frontend(path):
-    if path.startswith("api/"):
-        return jsonify({"ok": False, "error": "Not found"}), 404
-    if os.path.isdir(DIST):
-        full = os.path.join(DIST, path)
-        if path and os.path.isfile(full):
-            return send_from_directory(DIST, path)
-        return send_from_directory(DIST, "index.html")
-    return jsonify({"message": "Smart Attock API is running. Start the React app: cd frontend && npm run dev"})
-
-
-if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+def test_plan_api_includes_predicted_rating_key(client):
+    r = client.post("/api/plan", json={"start": "Attock City", "depart": "09:00", "hours": 9,
+                                       "interests": ["history"], "places": ["Attock Fort"]})
+    assert "predicted_rating" in r.json["plan"]
