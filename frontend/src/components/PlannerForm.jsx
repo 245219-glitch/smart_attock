@@ -1,8 +1,8 @@
-import { cap } from "../api";
+import { cap, roadKey } from "../api";
 import { Icons } from "./Icons";
 
 export default function PlannerForm({ setup, state, setState, onSubmit, onAutoPick, busy, error }) {
-  const { start, depart, hours, interests, places } = state;
+  const { start, depart, hours, interests, places, objective, closed } = state;
   const patch = (p) => setState((s) => ({ ...s, ...p }));
   const toggle = (key, value) =>
     setState((s) => ({
@@ -72,6 +72,42 @@ export default function PlannerForm({ setup, state, setState, onSubmit, onAutoPi
           })}
         </ul>
       </fieldset>
+
+
+      <fieldset className="field">
+        <legend>Route priority</legend>
+        <div className="seg">
+          {setup.objectives.map((o) => (
+            <label key={o.value} className={objective === o.value ? "on" : ""}>
+              <input type="radio" name="objective" value={o.value} checked={objective === o.value}
+                     onChange={() => patch({ objective: o.value })} />
+              <b>{o.label}</b><small>{o.hint}</small>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <details className="closures">
+        <summary>Road closures <span className="legend-count">{closed.length} closed</span></summary>
+        <p className="hint">Close a road to test the planner. It must find another way, or leave the place out if no route exists.</p>
+        <ul className="roads">
+          {setup.roads.map((r) => {
+            const key = roadKey(r);
+            return (
+              <li key={key}>
+                <label className={closed.includes(key) ? "shut" : ""}>
+                  <input type="checkbox" checked={closed.includes(key)} onChange={() => toggle("closed", key)} />
+                  <span>{r.a} ↔ {r.b}</span>
+                  <small>{r.minutes} min · {r.km} km</small>
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+        {closed.length > 0 && (
+          <button type="button" className="btn ghost small" onClick={() => patch({ closed: [] })}>Reopen all roads</button>
+        )}
+      </details>
 
       <div className="actions">
         <button className="btn primary" type="submit" disabled={busy}>{busy ? "Routing…" : "Build my trip"}</button>

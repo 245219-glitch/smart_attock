@@ -1,19 +1,18 @@
-
 import { useCallback, useEffect, useState } from "react";
-import { api } from "./api";
+import { api, keyToPair } from "./api";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import PlannerForm from "./components/PlannerForm";
 import MapView from "./components/MapView";
 import Results from "./components/Results";
-import SavedTrips from "./components/SavedTrips";
 import ComparePanel from "./components/ComparePanel";
+import SavedTrips from "./components/SavedTrips";
 import HowItWorks from "./components/HowItWorks";
 
 export default function App() {
   const [setup, setSetup] = useState(null);
   const [loadError, setLoadError] = useState("");
-  const [form, setForm] = useState({ start: "", depart: "09:00", hours: "8", interests: [], places: [] });
+  const [form, setForm] = useState({ start: "", depart: "09:00", hours: "8", interests: [], places: [], objective: "minutes", closed: [] });
   const [plan, setPlan] = useState(null);
   const [lastRequest, setLastRequest] = useState(null);
   const [savedTripId, setSavedTripId] = useState(null);
@@ -39,7 +38,10 @@ export default function App() {
   async function build(autoPick) {
     const places = autoPick ? [] : form.places;
     if (autoPick) setForm((f) => ({ ...f, places: [] }));
-    const payload = { start: form.start, depart: form.depart, hours: form.hours, interests: form.interests, places };
+    const payload = {
+      start: form.start, depart: form.depart, hours: form.hours, interests: form.interests, places,
+      objective: form.objective, closed_roads: form.closed.map(keyToPair),
+    };
     setBusy(true); setError("");
     try {
       const out = await api.plan(payload);
@@ -65,18 +67,18 @@ export default function App() {
     try {
       const t = await api.trip(id);
       setPlan(t.plan); setLastRequest(t.request); setSavedTripId(id);
-      setForm((f) => ({ ...f, ...t.request, places: t.request.places?.length ? t.request.places : t.plan.stops.map((s) => s.name) }));
+      const { closed_roads = [], objective = "minutes", ...rest } = t.request;
+      setForm((f) => ({
+        ...f, ...rest, objective, closed: closed_roads.map((r) => r.join("|")),
+        places: t.request.places?.length ? t.request.places : t.plan.stops.map((s) => s.name),
+      }));
       scrollToResults();
     } catch (e) { notify(e.message); }
   }
 
   async function deleteTrip(id) {
-    try {
-      await api.deleteTrip(id);
-      if (savedTripId === id) setSavedTripId(null);
-      refreshTrips();
-      notify("Trip deleted");
-    } catch (e) { notify(e.message); }
+    try { await api.deleteTrip(id); if (savedTripId === id) setSavedTripId(null); refreshTrips(); notify("Trip deleted"); }
+    catch (e) { notify(e.message); }
   }
 
   const rate = (rating) => api.feedback({ trip_id: savedTripId, rating, request: lastRequest }).catch(() => {});
@@ -85,30 +87,21 @@ export default function App() {
     <>
       <Navbar tripCount={trips.length} />
       <Hero placeCount={setup?.places.length} />
-
       <main className="planner" id="plan">
         {loadError && <p className="message error load-error">{loadError}</p>}
-
         {setup && (
           <>
             <PlannerForm setup={setup} state={form} setState={setForm} busy={busy} error={error}
                          onSubmit={() => build(false)} onAutoPick={() => build(true)} />
-            <MapView setup={setup} selected={form.places} plan={plan} />
+            <MapView setup={setup} selected={form.places} plan={plan} closed={form.closed} />
           </>
         )}
-
         {plan && <Results plan={plan} saved={savedTripId !== null} onSave={saveTrip} onRate={rate} />}
       </main>
-
-      {setup && <ComparePanel setup={setup} />}
+      {setup && <ComparePanel setup={setup} objective={form.objective} closed={form.closed} />}
       <SavedTrips trips={trips} onOpen={openTrip} onDelete={deleteTrip} />
-
       <HowItWorks />
-
-      <footer className="foot">
-        <p>Smart Attock · AI Lab project · A* search with React, Flask and SQLite · Map data © OpenStreetMap contributors</p>
-      </footer>
-
+      <footer className="foot"><p>Smart Attock · AI Lab project · A* search with React, Flask and SQLite · Map data © OpenStreetMap contributors</p></footer>
       <div className={"toast" + (toast ? " show" : "")} role="status">{toast}</div>
     </>
   );
