@@ -44,6 +44,8 @@ export default function Results({ plan, onSave, onRate, saved }) {
           <h2>Your trip</h2>
           <p className="sub">
             {s.places_visited} of {s.places_requested} places fit your day, starting from {plan.start.name} at {plan.depart}.
+            {" "}Route priority: {s.objective === "km" ? "shortest distance" : "fastest"}
+            {s.closed_roads > 0 && `, ${s.closed_roads} road${s.closed_roads === 1 ? "" : "s"} closed`}.
           </p>
         </div>
         <form className="save" onSubmit={(e) => { e.preventDefault(); onSave(title); }}>
@@ -57,6 +59,7 @@ export default function Results({ plan, onSave, onRate, saved }) {
       <dl className="stats">
         <Stat icon={Icons.flag} label="Back by" value={s.finish} />
         <Stat icon={Icons.car} label="Driving" value={duration(s.travel_minutes)} />
+        <Stat icon={Icons.route} label="Distance" value={`${s.total_km} km`} />
         <Stat icon={Icons.pin} label="At the places" value={duration(s.visit_minutes)} />
         <Stat icon={Icons.hourglass} label="Waiting" value={duration(s.wait_minutes)} />
       </dl>

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { api } from "../api";
+import { api, keyToPair } from "../api";
 
 const NOTES = {
   BFS: "Fewest roads, ignores minutes",
@@ -9,7 +9,7 @@ const NOTES = {
   "A*": "Cheapest route, guided by h(n)",
 };
 
-export default function ComparePanel({ setup }) {
+export default function ComparePanel({ setup, objective, closed }) {
   const [start, setStart] = useState(setup.starts[0].name);
   const [goal, setGoal] = useState(setup.places[0].name);
   const [rows, setRows] = useState(null);
@@ -18,7 +18,7 @@ export default function ComparePanel({ setup }) {
   async function run() {
     setError("");
     try {
-      const out = await api.compare(start, goal);
+      const out = await api.compare(start, goal, { objective, closed_roads: closed.map(keyToPair) });
       setRows(out.results);
     } catch (e) { setError(e.message); setRows(null); }
   }
@@ -27,7 +27,11 @@ export default function ComparePanel({ setup }) {
     <section className="compare" id="compare">
       <div className="compare-inner">
         <h2>Compare search algorithms</h2>
-        <p className="sub">Run BFS, DFS, UCS, Greedy Best-First and A* on the same trip and see the difference.</p>
+        <p className="sub">
+          Run BFS, DFS, UCS, Greedy Best-First and A* on the same trip and see the difference.
+          Using: <b>{objective === "km" ? "shortest distance" : "fastest route"}</b>
+          {closed.length > 0 ? `, ${closed.length} road${closed.length === 1 ? "" : "s"} closed` : ", all roads open"}.
+        </p>
 
         <div className="compare-controls">
           <label>From
@@ -45,7 +49,7 @@ export default function ComparePanel({ setup }) {
         {error && <p className="message error">{error}</p>}
 
         {rows && !rows.some((r) => r.found) && (
-          <p className="message error">No road route exists between {start} and {goal}. All five algorithms searched the whole map and found no path.</p>
+          <p className="message error">No road route exists between {start} and {goal}{closed.length > 0 && " with the closed roads"}. All five algorithms searched everything they could reach and found no path.</p>
         )}
 
         {rows && (
