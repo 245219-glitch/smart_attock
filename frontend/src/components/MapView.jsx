@@ -12,11 +12,12 @@ function pinIcon(text, isStart) {
   });
 }
 
-export default function MapView({ setup, selected, plan }) {
+export default function MapView({ setup, selected, plan, closed = [] }) {
   const el = useRef(null);
   const map = useRef(null);
   const markers = useRef({});
   const layer = useRef(null);
+  const roadLayer = useRef(null);
   const token = useRef(0);
   const [legend, setLegend] = useState("Tick places to see them on the map.");
 
@@ -38,10 +39,34 @@ export default function MapView({ setup, selected, plan }) {
     });
     setup.starts.forEach((s) => bounds.push([s.lat, s.lng]));
     m.fitBounds(bounds, { padding: [30, 30] });
+    roadLayer.current = L.layerGroup().addTo(m);
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
     return () => { m.remove(); map.current = null; };
   }, [setup]);
+
+
+  // road network: faint blue lines, closed roads in red dashes, junctions as small dots
+  useEffect(() => {
+    const g = roadLayer.current;
+    if (!g) return;
+    g.clearLayers();
+    setup.roads.forEach((r) => {
+      const a = setup.nodes[r.a], b = setup.nodes[r.b];
+      const shut = closed.includes(`${r.a}|${r.b}`) || closed.includes(`${r.b}|${r.a}`);
+      const line = L.polyline([[a.lat, a.lng], [b.lat, b.lng]], shut
+        ? { color: "#C0392B", weight: 5, dashArray: "3 9", lineCap: "round", opacity: 0.95 }
+        : { color: "#26449B", weight: 3, opacity: 0.22 }).addTo(g);
+      line.bindTooltip(`${shut ? "Closed: " : ""}${r.a} ↔ ${r.b} (${r.minutes} min, ${r.km} km)`, { sticky: true });
+    });
+    Object.entries(setup.nodes).forEach(([name, n]) => {
+      if (n.kind === "place") return;       // places already have their own markers
+      L.circleMarker([n.lat, n.lng], {
+        radius: n.kind === "start" ? 6 : 4, color: "#fff", weight: 1.5,
+        fillColor: n.kind === "start" ? "#0B2530" : "#7B8A91", fillOpacity: 1,
+      }).bindTooltip(name).addTo(g);
+    });
+  }, [setup, closed]);
 
   // highlight selected places
   useEffect(() => {
@@ -49,10 +74,13 @@ export default function MapView({ setup, selected, plan }) {
       const on = selected.includes(name);
       mk.setStyle({ fillColor: on ? MARIGOLD : OLIVE, radius: on ? 10 : 8 });
     });
-    if (selected.length > 0 && !plan) {
-      setLegend(`${selected.length} place${selected.length === 1 ? "" : "s"} selected. Build your trip to see the route.`);
+    if (!plan && (selected.length > 0 || closed.length > 0)) {
+      const parts = [];
+      if (selected.length > 0) parts.push(`${selected.length} place${selected.length === 1 ? "" : "s"} selected`);
+      if (closed.length > 0) parts.push(`${closed.length} road${closed.length === 1 ? "" : "s"} closed (red dashes)`);
+      setLegend(parts.join(", ") + ". Build your trip to see the route.");
     }
-  }, [selected, plan]);
+  }, [selected, plan, closed]);
 
   // draw plan
   useEffect(() => {
