@@ -47,6 +47,13 @@ export default function Results({ plan, onSave, onRate, saved }) {
             {" "}Route priority: {s.objective === "km" ? "shortest distance" : "fastest"}
             {s.closed_roads > 0 && `, ${s.closed_roads} road${s.closed_roads === 1 ? "" : "s"} closed`}.
           </p>
+          {plan.predicted_rating && (
+            <p className="model-chip" title="Estimated by a machine-learning model. It was trained on simulated ratings, so treat it as a demo, not a promise.">
+              <Icons.spark width="16" height="16" />
+              Model estimate: <b>{plan.predicted_rating.value} / 5</b>
+              <small>{plan.predicted_rating.model}, trained on simulated ratings</small>
+            </p>
+          )}
         </div>
         <form className="save" onSubmit={(e) => { e.preventDefault(); onSave(title); }}>
           <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Name this trip" maxLength={120} aria-label="Trip name" />

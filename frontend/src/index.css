@@ -793,3 +793,12 @@ details.closures .hint { margin: 0 0 10px; }
 /* five stats: let them wrap into rows instead of being cut off */
 .stats .stat { border-bottom: 1px solid rgba(255, 255, 255, .12); }
 .stats dd { white-space: normal; }
+
+/* ML estimate chip */
+.model-chip {
+  display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 14px; padding: 6px 14px;
+  border-radius: 999px; background: #EEF2FB; color: var(--lapis); font-size: .9rem; font-weight: 600;
+  border: 1px solid rgba(38, 68, 155, .18);
+}
+.model-chip b { color: var(--night); }
+.model-chip small { color: var(--ink-soft); font-weight: 500; font-size: .8rem; }
