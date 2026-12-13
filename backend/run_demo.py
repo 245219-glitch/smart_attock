@@ -14,6 +14,16 @@ with app.app_context():
         print(s["order"], s["name"], "| arrive", s["arrive"], "| leave", s["leave"], "| drive", s["travel_minutes"], "min")
     print("Summary:", plan["summary"])
 
+# ---- competing objectives and a closed road ----
+print()
+print("=== Fastest vs shortest: Attock City to Hasan Abdal ===")
+for objective in ("minutes", "km"):
+    r = p.search("Attock City", "Hasan Abdal", "A*", objective)
+    print(objective, "->", r["minutes"], "min,", r["km"], "km via", r["path"])
+closed = p.parse_closed([["Attock City", "Motorway Jct"]])
+r = p.search("Attock City", "Hasan Abdal", "A*", "minutes", closed)
+print("Motorway closed ->", r["minutes"], "min,", r["km"], "km via", r["path"])
+
 # ---- unreachable goal: a place that no road connects to ----
 print()
 print("=== Unreachable goal ===")
