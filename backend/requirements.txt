@@ -1,3 +1,7 @@
-Flask>=3.0
-Flask-SQLAlchemy>=3.1
-Flask-Cors>=4.0
+# Runtime (what the web server needs)
+Flask>=3.0,<4
+Flask-SQLAlchemy>=3.1,<4
+Flask-Cors>=4.0,<7
+gunicorn>=22.0
+google-auth>=2.29,<3     # verifies "Sign in with Google" tokens
+requests>=2.31,<3

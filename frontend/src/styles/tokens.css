@@ -1,0 +1,37 @@
+/* ==========================================================
+   tokens.css - colours, shadows and fonts used everywhere
+   Identity: the Kabul (blue) and Indus (silty green) meeting at Attock,
+   a fort wall on the bank, and Mughal-tile lapis and marigold as
+   working colours.
+   ========================================================== */
+
+:root {
+  --night: #0B2530;
+  --ink: #10282E;
+  --ink-soft: #46606A;
+  --mist: #E8F0EE;
+  --paper: #F7FAF9;
+  --card: #FFFFFF;
+  --line: rgba(16, 40, 46, .12);
+  --line-strong: rgba(16, 40, 46, .22);
+
+  --indus: #5E6C37;
+  --kabul: #1E6AA0;
+  --lapis: #26449B;
+  --marigold: #F0A21A;
+  --marigold-deep: #D68A06;
+  --open: #17674F;
+  --open-bg: #DCF1E8;
+  --wait-bg: #FCEBC8;
+  --wait-ink: #774700;
+  --warn-bg: #F9E1DC;
+  --warn-ink: #8A2A1B;
+
+  --shadow-sm: 0 1px 2px rgba(11, 37, 48, .06), 0 2px 8px rgba(11, 37, 48, .05);
+  --shadow-md: 0 2px 4px rgba(11, 37, 48, .05), 0 12px 32px rgba(11, 37, 48, .10);
+  --shadow-lg: 0 4px 8px rgba(11, 37, 48, .06), 0 28px 60px rgba(11, 37, 48, .18);
+
+  --display: "Rozha One", "Times New Roman", serif;
+  --body: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --urdu: "Noto Nastaliq Urdu", "Segoe UI", serif;
+}

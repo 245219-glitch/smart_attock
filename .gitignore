@@ -3,6 +3,7 @@ node_modules/
 frontend/dist/
 __pycache__/
 *.pyc
+.pytest_cache/
 .venv/
 venv/
 
@@ -16,8 +17,3 @@ backend/instance/
 Thumbs.db
 .vscode/
 .idea/
-
-# tests
-.pytest_cache/
-# tests
-.pytest_cache/

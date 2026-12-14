@@ -1,0 +1,50 @@
+/* google.css - Sign in with Google: button slot, divider, sign-in methods, photo avatars */
+
+.google-block { display: grid; gap: 10px; margin-bottom: 6px; }
+.google-slot { position: relative; min-height: 44px; display: grid; justify-items: center; width: 100%; }
+.google-slot.busy { opacity: .55; pointer-events: none; }
+.google-btn { width: 100%; max-width: 400px; display: flex; justify-content: center; min-height: 44px; }
+.google-btn:empty { display: none; }
+.google-btn iframe { border-radius: 999px; }
+.google-skeleton { width: 100%; max-width: 400px; height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px;
+  border-radius: 999px; border: 1px solid #DADCE0; background: #fff; color: #5F6368; font: 500 .92rem/1 var(--body);
+  animation: gpulse 1.4s ease-in-out infinite; }
+.g-logo { width: 18px; height: 18px; border-radius: 50%;
+  background: conic-gradient(#EA4335 0 25%, #FBBC05 0 50%, #34A853 0 75%, #4285F4 0); }
+@keyframes gpulse { 50% { opacity: .6; } }
+.google-error { font-size: .86rem; color: var(--warn-ink); text-align: center; }
+.google-hint { text-align: center; font-size: .82rem; color: var(--ink-soft); margin-top: -2px; }
+.google-block .status { margin: 0; }
+
+.or-divider { display: flex; align-items: center; gap: 14px; margin: 10px 0 8px; color: var(--ink-soft);
+  font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.or-divider::before, .or-divider::after { content: ""; flex: 1; height: 1px; background: var(--line-strong); }
+
+/* sign-in methods on My account */
+.methods { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; }
+.method { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 16px; border-radius: 16px;
+  background: var(--paper); border: 1.5px solid var(--line); transition: border-color .2s; }
+.method.on { border-color: #BFD8C6; background: linear-gradient(90deg, #F2FAF4, var(--paper)); }
+.method .grow { flex: 1 1 200px; min-width: 0; }
+.method b { display: block; }
+.method small { display: block; color: var(--ink-soft); font-size: .84rem; overflow-wrap: anywhere; }
+.method-icon { width: 44px; height: 44px; flex: none; border-radius: 13px; display: grid; place-items: center;
+  background: var(--night); color: var(--marigold); }
+.method-icon.g { background: #fff; border: 1px solid #DADCE0; }
+.method-google { flex: 0 1 260px; min-width: 220px; }
+.method-google .google-slot, .method-google .google-btn, .method-google .google-skeleton { justify-items: end; justify-content: flex-end; }
+.method-state { font-size: .74rem; font-weight: 800; text-transform: uppercase; padding: 4px 10px; border-radius: 999px;
+  background: var(--mist); color: var(--ink-soft); }
+.method-state.on { background: var(--open-bg); color: var(--open); }
+.pw-form { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
+
+/* photo avatars (Google profile pictures) */
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.g-chip { display: inline-block; margin-left: 8px; font-size: .68rem; font-weight: 800; padding: 1px 7px; border-radius: 999px;
+  background: #E8F0FE; color: #1A56C4; vertical-align: 1px; }
+
+@media (max-width: 560px) {
+  .method-google { flex-basis: 100%; }
+  .method-google .google-slot, .method-google .google-btn { justify-items: center; justify-content: center; }
+}
