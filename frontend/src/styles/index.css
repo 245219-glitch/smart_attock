@@ -1,0 +1,17 @@
+/* Smart Tourism styles. One file per area; tokens.css holds the shared colours and fonts. */
+@import "./tokens.css";
+@import "./base.css";
+@import "./layout.css";
+@import "./home.css";
+@import "./planner.css";
+@import "./results.css";
+@import "./map.css";
+@import "./lab.css";
+@import "./trips.css";
+@import "./about.css";
+@import "./components.css";
+@import "./auth.css";
+@import "./account.css";
+@import "./responsive.css";
+@import "./sections.css";
+@import "./google.css";

@@ -1,6 +1,42 @@
-export default function Hero({ placeCount }) {
+import { Link } from "react-router-dom";
+import { Icons } from "../common/Icons";
+
+// The planner's real answer for the "Taxila heritage day" sample (Wah Cantt, 9:00, 8 h).
+const PREVIEW = [
+  { t: "9:00", name: "Wah Cantt", kind: "start" },
+  { t: "9:19", name: "Taxila Museum", kind: "open", note: "Gandhara sculpture" },
+  { t: "10:53", name: "Sirkap", kind: "open", note: "Indo-Greek city" },
+  { t: "12:13", name: "Jaulian Monastery", kind: "open", note: "hilltop monastery" },
+  { t: "1:38", name: "Dharmarajika Stupa", kind: "open", note: "Mauryan stupa" },
+  { t: "2:50", name: "Wah Garden", kind: "open", note: "Mughal garden" },
+];
+
+function HeroPreview() {
   return (
-    <section className="hero" id="top">
+    <aside className="hero-preview" aria-label="Example of a planned day">
+      <div className="hp-head">
+        <span className="hp-dot" /><b>Taxila heritage day</b><span className="hp-tag">Example</span>
+      </div>
+      <ol className="hp-list">
+        {PREVIEW.map((s, i) => (
+          <li key={s.name} style={{ "--i": i }}>
+            <time>{s.t}</time>
+            <span className={"hp-pin " + s.kind} />
+            <div><b>{s.name}</b>{s.note && <small>{s.note}</small>}</div>
+          </li>
+        ))}
+      </ol>
+      <div className="hp-foot">
+        <span><Icons.car width="15" height="15" />1 h 43 min driving</span>
+        <span><Icons.check width="15" height="15" />home by 3:58 PM</span>
+      </div>
+    </aside>
+  );
+}
+
+export default function Hero({ placeCount, roadCount }) {
+  return (
+    <section className="hero">
       <svg className="water" viewBox="0 0 1440 820" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
         <defs>
           <filter id="blend" x="-20%" y="-5%" width="140%" height="110%"><feGaussianBlur stdDeviation="26" /></filter>
@@ -38,21 +74,24 @@ export default function Hero({ placeCount }) {
       </svg>
 
       <div className="hero-inner">
-        <p className="pill"><span className="dot" />Day-trip planner for Attock and nearby</p>
-        <h1>Plan your Attock day before you leave home.</h1>
+       <div className="hero-copy">
+        <p className="pill"><span className="dot" />Smart Tourism · Attock, Taxila and Islamabad</p>
+        <h1>Plan your day out before you leave home.</h1>
         <p className="lead">
-          Pick the places, set your hours and tell us what you enjoy. Smart Attock finds the quickest
-          order to visit them and checks that each stop is open when you arrive.
+          Pick the places, set your hours and tell us what you enjoy. Smart Tourism searches the road graph for
+          the fastest or shortest drives, works around closed roads and checks that each stop is open when you arrive.
         </p>
         <div className="hero-actions">
-          <a className="btn primary" href="#plan">Plan my trip</a>
-          <a className="btn glass" href="#how">See how it works</a>
+          <Link className="btn primary" to="/plan">Plan my trip</Link>
+          <Link className="btn glass" to="/lab">Watch the AI search</Link>
         </div>
         <dl className="hero-facts">
-          <div><dt>{placeCount || "6"}</dt><dd>places around Attock</dd></div>
-          <div><dt>A*</dt><dd>finds each drive</dd></div>
-          <div><dt>Open</dt><dd>hours checked on arrival</dd></div>
+          <div><dt>{placeCount || "24"}</dt><dd>places from Attock to Islamabad</dd></div>
+          <div><dt>{roadCount || "57"}</dt><dd>roads in the search graph</dd></div>
+          <div><dt>9</dt><dd>search algorithms to compare</dd></div>
         </dl>
+       </div>
+        <HeroPreview />
       </div>
       <p className="hero-note">The clear Kabul River meets the silty Indus near Attock Khurd. For a stretch, the two colours run side by side.</p>
     </section>

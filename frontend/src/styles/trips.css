@@ -1,0 +1,12 @@
+/* trips.css - saved trips page */
+
+.trip-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px; }
+.trip-card { display: flex; flex-direction: column; gap: 8px; padding: 22px; background: var(--card); border: 1px solid var(--line);
+  border-radius: 20px; box-shadow: var(--shadow-sm); transition: transform .15s, box-shadow .15s; }
+.trip-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.trip-card h3 { font-family: var(--display); font-weight: 400; font-size: 1.35rem; }
+.trip-card .meta { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-size: .88rem; font-weight: 600; color: var(--lapis); }
+.dotsep { width: 4px; height: 4px; border-radius: 50%; background: var(--ink-soft); opacity: .5; }
+.stoplist { color: var(--ink-soft); font-size: .9rem; flex: 1; }
+.trip-date { font-size: .8rem; color: var(--ink-soft); }
+.trip-actions { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
