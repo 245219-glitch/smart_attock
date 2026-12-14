@@ -1,0 +1,5 @@
+key,label,optimal_pct,mean_score_gap_pct,worst_score_gap_pct,mean_places,mean_work,work_unit,median_ms
+exact,Branch and bound (exact),100.0,0.0,0.0,4.53,850.1,partial plans explored,5.185
+greedy,Greedy nearest place,5.0,29.34,73.3,3.92,25.2,stop checks,1.605
+annealing,Simulated annealing,100.0,0.0,0.0,4.53,1680.2,different orders simulated,34.721
+genetic,Genetic algorithm,85.0,0.0,0.0,4.53,286.4,different orders simulated,17.35
