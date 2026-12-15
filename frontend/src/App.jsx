@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useState } from "react";
+import { Route, Routes, useNavigate } from "react-router-dom";
 import { api, keyToPair } from "./api";
-import Navbar from "./components/Navbar";
-import Hero from "./components/Hero";
-import PlannerForm from "./components/PlannerForm";
-import MapView from "./components/MapView";
-import Results from "./components/Results";
+import Layout, { PageHead } from "./components/Layout";
 import ComparePanel from "./components/ComparePanel";
 import SavedTrips from "./components/SavedTrips";
-import HowItWorks from "./components/HowItWorks";
+import Dashboard from "./pages/Dashboard";
+import Planner from "./pages/Planner";
+import Places from "./pages/Places";
+import Algorithms from "./pages/Algorithms";
+import Settings from "./pages/Settings";
+import { useSettings } from "./settings";
 
 export default function App() {
+  const navigate = useNavigate();
+  const [settings, updateSettings, resetSettings] = useSettings();
   const [setup, setSetup] = useState(null);
   const [loadError, setLoadError] = useState("");
-  const [form, setForm] = useState({ start: "", depart: "09:00", hours: "8", interests: [], places: [], objective: "minutes", closed: [] });
+  const [form, setForm] = useState({ start: settings.defaultStart, depart: settings.defaultDepart, hours: settings.defaultHours, interests: [], places: [], objective: settings.defaultObjective, closed: [] });
   const [plan, setPlan] = useState(null);
   const [lastRequest, setLastRequest] = useState(null);
   const [savedTripId, setSavedTripId] = useState(null);
@@ -23,17 +27,16 @@ export default function App() {
 
   const notify = (msg) => { setToast(msg); setTimeout(() => setToast(""), 2600); };
   const refreshTrips = useCallback(() => api.trips().then(setTrips).catch(() => {}), []);
-
-  useEffect(() => {
+  const loadSetup = useCallback(() =>
     api.setup()
-      .then((s) => { setSetup(s); setForm((f) => ({ ...f, start: s.starts[0]?.name || "" })); })
-      .catch(() => setLoadError("Could not load the places. Is the Flask server running on port 5000?"));
-    refreshTrips();
-  }, [refreshTrips]);
+      .then((s) => { setSetup(s); setForm((f) => ({ ...f, start: f.start || s.starts[0]?.name || "" })); })
+      .catch(() => setLoadError("Could not load the places. Is the Flask server running on port 5000?")), []);
+
+  useEffect(() => { loadSetup(); refreshTrips(); }, [loadSetup, refreshTrips]);
 
   const scrollToResults = () =>
     setTimeout(() => document.getElementById("results")?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }), 60);
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }), 150);
 
   async function build(autoPick) {
     const places = autoPick ? [] : form.places;
@@ -72,6 +75,7 @@ export default function App() {
         ...f, ...rest, objective, closed: closed_roads.map((r) => r.join("|")),
         places: t.request.places?.length ? t.request.places : t.plan.stops.map((s) => s.name),
       }));
+      navigate("/planner");
       scrollToResults();
     } catch (e) { notify(e.message); }
   }
@@ -81,28 +85,42 @@ export default function App() {
     catch (e) { notify(e.message); }
   }
 
+  const applyDefaults = () => setForm((f) => ({
+    ...f, start: settings.defaultStart || setup?.starts[0]?.name || f.start, depart: settings.defaultDepart,
+    hours: settings.defaultHours, objective: settings.defaultObjective }));
+
+  async function deleteAllTrips() {
+    try { await Promise.all(trips.map((t) => api.deleteTrip(t.id))); setSavedTripId(null); refreshTrips(); notify("All saved trips deleted"); }
+    catch (e) { notify(e.message); }
+  }
+
   const rate = (rating) => api.feedback({ trip_id: savedTripId, rating, request: lastRequest }).catch(() => {});
 
   return (
-    <>
-      <Navbar tripCount={trips.length} />
-      <Hero placeCount={setup?.places.length} />
-      <main className="planner" id="plan">
-        {loadError && <p className="message error load-error">{loadError}</p>}
-        {setup && (
+    <Layout tripCount={trips.length} toast={toast}>
+      <Routes>
+        <Route path="/" element={<Dashboard trips={trips} onOpenTrip={openTrip} />} />
+        <Route path="/planner" element={
+          <Planner setup={setup} loadError={loadError} form={form} setForm={setForm} busy={busy} error={error}
+                   plan={plan} savedTripId={savedTripId} onBuild={build} onSave={saveTrip} onRate={rate} />} />
+        <Route path="/compare" element={
           <>
-            <PlannerForm setup={setup} state={form} setState={setForm} busy={busy} error={error}
-                         onSubmit={() => build(false)} onAutoPick={() => build(true)} />
-            <MapView setup={setup} selected={form.places} plan={plan} closed={form.closed} />
-          </>
-        )}
-        {plan && <Results plan={plan} saved={savedTripId !== null} onSave={saveTrip} onRate={rate} />}
-      </main>
-      {setup && <ComparePanel setup={setup} objective={form.objective} closed={form.closed} />}
-      <SavedTrips trips={trips} onOpen={openTrip} onDelete={deleteTrip} />
-      <HowItWorks />
-      <footer className="foot"><p>Smart Attock · AI Lab project · A* search with React, Flask and SQLite · Map data © OpenStreetMap contributors</p></footer>
-      <div className={"toast" + (toast ? " show" : "")} role="status">{toast}</div>
-    </>
+            <PageHead title="Compare algorithms" sub="Run BFS, DFS, UCS, GBFS and A* on the same drive and see how they differ." />
+            {setup ? <ComparePanel setup={setup} objective={form.objective} closed={form.closed} />
+              : <p className="message error">{loadError || "Loading…"}</p>}
+          </>} />
+        <Route path="/trips" element={
+          <>
+            <PageHead title="Saved trips" sub="Stored in the database, so they are still here after a refresh." />
+            <SavedTrips trips={trips} onOpen={openTrip} onDelete={deleteTrip} />
+          </>} />
+        <Route path="/places" element={<Places interests={setup?.interests || []} notify={notify} onChanged={loadSetup} />} />
+        <Route path="/algorithms" element={<Algorithms />} />
+        <Route path="/settings" element={
+          <Settings settings={settings} update={updateSettings} reset={resetSettings} setup={setup} trips={trips}
+                    notify={notify} onDeleteAllTrips={deleteAllTrips} onApplyDefaults={applyDefaults} />} />
+        <Route path="*" element={<PageHead title="Page not found" sub="Use the menu on the left." />} />
+      </Routes>
+    </Layout>
   );
 }
