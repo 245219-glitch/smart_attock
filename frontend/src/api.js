@@ -20,6 +20,10 @@ export const api = {
   saveTrip: (title, req, plan) =>
     request("/api/trips", { method: "POST", body: JSON.stringify({ title, request: req, plan }) }),
   deleteTrip: (id) => request(`/api/trips/${id}`, { method: "DELETE" }),
+  stats: () => request("/api/stats"),
+  places: () => request("/api/places"),
+  updatePlace: (name, data) =>
+    request(`/api/places/${encodeURIComponent(name)}`, { method: "PUT", body: JSON.stringify(data) }),
   feedback: (data) => request("/api/feedback", { method: "POST", body: JSON.stringify(data) }),
 };
 
