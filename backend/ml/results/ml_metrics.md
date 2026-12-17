@@ -8,23 +8,13 @@
 
 | Model | Chosen setting | Val MAE | Val RMSE | Test MAE | Test RMSE | Test R² | Within 1 star |
 |---|---|---|---|---|---|---|---|
-| Baseline (predict the mean) | - | 0.826 | 1.023 | 0.806 | 0.990 | -0.005 | 66.7% |
-| Linear Regression | - | 0.448 | 0.561 | 0.425 | 0.540 | 0.701 | 93.1% |
-| KNN | k=15 | 0.443 | 0.553 | 0.440 | 0.574 | 0.662 | 90.4% |
-| Decision Tree | max_depth=8 | 0.437 | 0.549 | 0.435 | 0.573 | 0.663 | 91.6% |
-| ANN (MLP) | hidden=(32, 16) | 0.438 | 0.553 | 0.455 | 0.572 | 0.665 | 91.6% |
+| Baseline (predict the mean) | - | 0.878 | 1.062 | 0.846 | 1.034 | -0.002 | 65.6% |
+| Linear Regression | - | 0.442 | 0.563 | 0.460 | 0.578 | 0.687 | 91.6% |
+| KNN | k=25 | 0.466 | 0.595 | 0.476 | 0.606 | 0.656 | 90.4% |
+| Decision Tree | max_depth=5 | 0.425 | 0.591 | 0.461 | 0.613 | 0.647 | 87.3% |
+| ANN (MLP) | hidden=(32, 16) | 0.439 | 0.553 | 0.463 | 0.574 | 0.692 | 93.6% |
 
-**Selected model (lowest validation RMSE): Decision Tree (max_depth=8)**
+**Selected model (lowest validation RMSE): ANN (MLP) (hidden=(32, 16))**
 
-Most influential features (importance):
-
-- match_ratio: 0.614
-- time_used_ratio: 0.165
-- wait_minutes: 0.084
-- visited_ratio: 0.074
-- avg_matches: 0.015
-- travel_minutes: 0.012
-- total_km: 0.011
-- total_minutes: 0.006
 
 MAE and RMSE are in stars (1-5). Lower is better; the baseline shows the error of always guessing the average.
