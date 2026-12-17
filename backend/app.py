@@ -6,7 +6,10 @@ import os
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 
-from models import db, Node, Place, Road, Interest, Trip, Feedback
+from sqlalchemy import inspect, text
+
+import auth
+from models import db, Node, Place, Road, Interest, Trip, Feedback, User
 from planner import Planner
 from ml.predict import predict_rating, load_model
 from seed import sync_seed
@@ -18,6 +21,7 @@ app = Flask(__name__, static_folder=None)
 app.config["SQLALCHEMY_DATABASE_URI"] = os.environ.get(
     "DATABASE_URL", "sqlite:///" + os.path.join(BASE, "smart_attock.db"))
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+app.config["SECRET_KEY"] = auth.load_secret_key()
 CORS(app)                       # lets the Vite dev server (port 5173) call the API
 db.init_app(app)
 
@@ -41,9 +45,67 @@ def reset_planner():
     _planner = None
 
 
+def upgrade_database():
+    """Older databases have no trips.user_id column: add it (keeps all saved trips)."""
+    cols = {c["name"] for c in inspect(db.engine).get_columns("trips")}
+    if "user_id" not in cols:
+        with db.engine.begin() as conn:
+            conn.execute(text("ALTER TABLE trips ADD COLUMN user_id INTEGER"))
+
+
 with app.app_context():
     db.create_all()
+    upgrade_database()
     sync_seed()
+
+
+# ---------------------------------------------------------------- accounts
+def auth_error(message, code):
+    return jsonify({"ok": False, "error": message}), code
+
+
+@app.post("/api/auth/register")
+def register():
+    b = request.get_json(silent=True) or {}
+    name, email, password = (b.get("name") or "").strip(), (b.get("email") or "").strip().lower(), b.get("password") or ""
+    problem = auth.validate_signup(name, email, password)
+    if problem:
+        return auth_error(problem, 400)
+    if User.query.filter_by(email=email).first():
+        return auth_error("An account with this email already exists. Try logging in.", 409)
+    user = User(name=name, email=email, password_hash=auth.hash_password(password))
+    db.session.add(user)
+    db.session.commit()
+    return jsonify({"ok": True, "token": auth.make_token(user), "user": user.to_dict()}), 201
+
+
+@app.post("/api/auth/login")
+def login():
+    b = request.get_json(silent=True) or {}
+    email, password = (b.get("email") or "").strip().lower(), b.get("password") or ""
+    if auth.too_many_failures(email):
+        return auth_error("Too many failed attempts. Please wait a few minutes and try again.", 429)
+    user = User.query.filter_by(email=email).first()
+    if not user or not auth.password_ok(user, password):
+        auth.record_failure(email)
+        return auth_error("Wrong email or password.", 401)
+    auth.clear_failures(email)
+    return jsonify({"ok": True, "token": auth.make_token(user), "user": user.to_dict()})
+
+
+@app.get("/api/auth/me")
+def me():
+    user = auth.current_user()
+    if not user:
+        return auth_error("Not logged in.", 401)
+    return jsonify({"ok": True, "user": user.to_dict()})
+
+
+def my_trips():
+    """Trips of the current user; guests only see trips saved as a guest."""
+    user = auth.current_user()
+    uid = user.id if user else None
+    return Trip.query.filter(Trip.user_id == uid)
 
 
 # ---------------------------------------------------------------- planner API
@@ -108,7 +170,7 @@ def trip_json(t, full=False):
 
 @app.get("/api/trips")
 def list_trips():
-    trips = Trip.query.order_by(Trip.created_at.desc()).all()
+    trips = my_trips().order_by(Trip.created_at.desc()).all()
     return jsonify([trip_json(t) for t in trips])
 
 
@@ -118,7 +180,9 @@ def save_trip():
     if "plan" not in body or "request" not in body:
         return jsonify({"ok": False, "error": "Missing plan or request."}), 400
     title = (body.get("title") or "").strip()[:120] or "My Attock trip"
-    t = Trip(title=title, request_json=json.dumps(body["request"]), plan_json=json.dumps(body["plan"]))
+    user = auth.current_user()
+    t = Trip(title=title, request_json=json.dumps(body["request"]), plan_json=json.dumps(body["plan"]),
+             user_id=user.id if user else None)
     db.session.add(t)
     db.session.commit()
     return jsonify({"ok": True, "trip": trip_json(t)}), 201
@@ -126,13 +190,13 @@ def save_trip():
 
 @app.get("/api/trips/<int:trip_id>")
 def get_trip(trip_id):
-    t = db.get_or_404(Trip, trip_id)
+    t = my_trips().filter(Trip.id == trip_id).first_or_404()
     return jsonify(trip_json(t, full=True))
 
 
 @app.delete("/api/trips/<int:trip_id>")
 def delete_trip(trip_id):
-    t = db.get_or_404(Trip, trip_id)
+    t = my_trips().filter(Trip.id == trip_id).first_or_404()
     Feedback.query.filter_by(trip_id=t.id).update({"trip_id": None})
     db.session.delete(t)
     db.session.commit()
@@ -173,6 +237,8 @@ def list_places():
 
 @app.put("/api/places/<name>")
 def update_place(name):
+    if not auth.current_user():
+        return auth_error("Please log in to edit places.", 401)
     p = db.get_or_404(Place, name)
     b = request.get_json(silent=True) or {}
     for field in ("open", "close", "description"):
@@ -190,7 +256,7 @@ def update_place(name):
 # ---------------------------------------------------------------- dashboard numbers
 @app.get("/api/stats")
 def stats():
-    trips = Trip.query.order_by(Trip.created_at.desc()).all()
+    trips = my_trips().order_by(Trip.created_at.desc()).all()
     ratings = [f.rating for f in Feedback.query.all()]
     dist = {str(i): 0 for i in range(1, 6)}
     for r in ratings:

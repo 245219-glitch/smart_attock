@@ -45,6 +45,19 @@ class Interest(db.Model):
     name = db.Column(db.String(40), primary_key=True)
 
 
+class User(db.Model):
+    """A person who signed up. Only a password HASH is stored, never the password."""
+    __tablename__ = "users"
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(80), nullable=False)
+    email = db.Column(db.String(120), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    def to_dict(self):
+        return {"id": self.id, "name": self.name, "email": self.email}
+
+
 class Trip(db.Model):
     """A saved trip plan (the user can reopen it later)."""
     __tablename__ = "trips"
@@ -53,6 +66,7 @@ class Trip(db.Model):
     request_json = db.Column(db.Text, nullable=False)   # what the user asked
     plan_json = db.Column(db.Text, nullable=False)      # what A* returned
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)   # None = saved as a guest
 
 
 class Feedback(db.Model):
