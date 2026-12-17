@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { PageHead } from "../components/Layout";
 
-function PlaceCard({ place, interests, onSaved, notify }) {
+function PlaceCard({ place, interests, onSaved, notify, canEdit }) {
   const [f, setF] = useState(place);
   const [busy, setBusy] = useState(false);
   const dirty = JSON.stringify(f) !== JSON.stringify(place);
@@ -39,14 +39,14 @@ function PlaceCard({ place, interests, onSaved, notify }) {
         <textarea rows="2" value={f.description} onChange={(e) => set("description", e.target.value)} />
       </label>
       <div className="place-actions">
-        <button className="btn primary small" disabled={!dirty || busy} onClick={save}>{busy ? "Saving…" : "Save changes"}</button>
+        <button className="btn primary small" disabled={!dirty || busy || !canEdit} onClick={save}>{busy ? "Saving…" : "Save changes"}</button>
         {dirty && <button className="btn ghost small" onClick={() => setF(place)}>Reset</button>}
       </div>
     </li>
   );
 }
 
-export default function Places({ interests, notify, onChanged }) {
+export default function Places({ interests, notify, onChanged, canEdit }) {
   const [places, setPlaces] = useState(null);
   const [error, setError] = useState("");
   const [q, setQ] = useState("");
@@ -61,12 +61,12 @@ export default function Places({ interests, notify, onChanged }) {
       <PageHead title="Places" sub="Edit opening hours, visit time and interests. The planner uses the new values straight away.">
         <input className="search" type="search" placeholder="Search places" aria-label="Search places" value={q} onChange={(e) => setQ(e.target.value)} />
       </PageHead>
-      <p className="message note">Opening hours and times in the sample data are approximate. Check them before real use.</p>
+      <p className="message note">Opening hours and times in the sample data are approximate. Check them before real use.{!canEdit && " Log in with an account to edit places."}</p>
       {error && <p className="message error">{error}</p>}
       {!places && !error && <p className="muted">Loading…</p>}
       {places && (
         <ul className="place-grid">
-          {shown.map((p) => <PlaceCard key={p.name} place={p} interests={interests} onSaved={replace} notify={notify} />)}
+          {shown.map((p) => <PlaceCard key={p.name} place={p} interests={interests} onSaved={replace} notify={notify} canEdit={canEdit} />)}
           {shown.length === 0 && <li className="muted">No place matches “{q}”.</li>}
         </ul>
       )}

@@ -23,7 +23,7 @@ function Row({ title, hint, children }) {
   );
 }
 
-export default function Settings({ settings, update, reset, setup, trips, notify, onDeleteAllTrips, onApplyDefaults }) {
+export default function Settings({ settings, update, reset, setup, trips, notify, onDeleteAllTrips, onApplyDefaults, user, onLogout }) {
   function exportTrips() {
     const blob = new Blob([JSON.stringify(trips, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -40,6 +40,13 @@ export default function Settings({ settings, update, reset, setup, trips, notify
       <PageHead title="Settings" sub="Saved in this browser. They change how the site looks and what the planner starts with.">
         <button className="btn ghost small" onClick={() => { reset(); notify("Settings reset"); }}>Reset to defaults</button>
       </PageHead>
+
+      <section className="card-box">
+        <div className="card-head"><h2>Account</h2></div>
+        <Row title={user ? user.name : "Guest"} hint={user ? user.email : "You are using the site without an account."}>
+          <button className="btn ghost small" onClick={onLogout}>{user ? "Log out" : "Log in or create account"}</button>
+        </Row>
+      </section>
 
       <section className="card-box">
         <div className="card-head"><h2>Appearance</h2></div>

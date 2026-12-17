@@ -22,7 +22,7 @@ const LINKS = [
   { to: "/settings", label: "Settings", icon: "gear" },
 ];
 
-export default function Layout({ tripCount, children, toast }) {
+export default function Layout({ tripCount, children, toast, user, onLogout }) {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
   useEffect(() => { setOpen(false); window.scrollTo(0, 0); }, [pathname]);
@@ -47,6 +47,11 @@ export default function Layout({ tripCount, children, toast }) {
             </NavLink>
           ))}
         </nav>
+        <div className="side-user">
+          <span className="avatar" aria-hidden="true">{user ? user.name.trim().charAt(0).toUpperCase() : "G"}</span>
+          <span className="side-user-text"><strong>{user ? user.name : "Guest"}</strong><small>{user ? user.email : "Not signed in"}</small></span>
+          <button className="side-out" onClick={onLogout}>{user ? "Log out" : "Log in"}</button>
+        </div>
         <p className="side-foot">AI Lab project<br />A* search · React · Flask · SQLite</p>
       </aside>
       {open && <button className="scrim" aria-label="Close menu" onClick={() => setOpen(false)} />}

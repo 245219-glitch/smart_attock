@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { cap, roadKey } from "../api";
 import { Icons } from "./Icons";
 
 export default function PlannerForm({ setup, state, setState, onSubmit, onAutoPick, busy, error }) {
   const { start, depart, hours, interests, places, objective, closed } = state;
+  const [q, setQ] = useState("");
+  const MAX = 8;                                   // the planner tries every order of up to 8 places
+  const shown = setup.places.filter((p) => (p.name + " " + p.tags.join(" ")).toLowerCase().includes(q.trim().toLowerCase()));
   const patch = (p) => setState((s) => ({ ...s, ...p }));
   const toggle = (key, value) =>
     setState((s) => ({
@@ -51,14 +55,17 @@ export default function PlannerForm({ setup, state, setState, onSubmit, onAutoPi
 
       <fieldset className="field">
         <legend>Places to visit <span className="legend-count">{places.length} selected</span></legend>
-        <p className="hint">Tick the ones you want. Leave them all empty and we will choose places that match your interests.</p>
+        <p className="hint">Tick up to {MAX}. Leave them all empty and we will choose up to {MAX} places that match your interests.</p>
+        <input className="place-search" type="search" placeholder="Search places or interests" aria-label="Search places"
+               value={q} onChange={(e) => setQ(e.target.value)} />
         <ul className="places">
-          {setup.places.map((p) => {
+          {shown.length === 0 && <li className="hint">No place matches “{q}”.</li>}
+          {shown.map((p) => {
             const Icon = Icons[p.tags[0]] || Icons.history;
             return (
               <li key={p.name}>
                 <label className={"place" + (places.includes(p.name) ? " on" : "")}>
-                  <input type="checkbox" checked={places.includes(p.name)} onChange={() => toggle("places", p.name)} />
+                  <input type="checkbox" checked={places.includes(p.name)} disabled={!places.includes(p.name) && places.length >= MAX} onChange={() => toggle("places", p.name)} />
                   <span className={"pthumb " + p.tags[0]} aria-hidden="true"><Icon /></span>
                   <span className="pinfo">
                     <b>{p.name}</b>

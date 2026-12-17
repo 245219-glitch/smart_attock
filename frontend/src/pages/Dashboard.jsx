@@ -3,13 +3,13 @@ import { Link } from "react-router-dom";
 import { api, duration } from "../api";
 import { PageHead } from "../components/Layout";
 
-// Measured by backend/benchmark.py: all roads open, fastest route, 30 reachable cases.
+// Measured by backend/benchmark.py: all roads open, fastest route, 100 reachable cases.
 const BENCH = [
-  { name: "BFS", optimal: 60.0, nodes: 11.8 },
-  { name: "DFS", optimal: 16.7, nodes: 10.9 },
-  { name: "UCS", optimal: 100, nodes: 11.4 },
-  { name: "GBFS", optimal: 66.7, nodes: 4.1 },
-  { name: "A*", optimal: 100, nodes: 9.8 },
+  { name: "BFS", optimal: 38.0 },
+  { name: "DFS", optimal: 8.0 },
+  { name: "UCS", optimal: 100 },
+  { name: "GBFS", optimal: 42.0 },
+  { name: "A*", optimal: 100 },
 ];
 
 function Kpi({ label, value, hint, tone }) {

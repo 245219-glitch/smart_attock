@@ -9,9 +9,24 @@ import Planner from "./pages/Planner";
 import Places from "./pages/Places";
 import Algorithms from "./pages/Algorithms";
 import Settings from "./pages/Settings";
+import Login from "./pages/Login";
+import { AuthProvider, useAuth } from "./auth";
 import { useSettings } from "./settings";
 
 export default function App() {
+  return <AuthProvider><Gate /></AuthProvider>;
+}
+
+// Shows the login page until the visitor signs in or chooses to continue as a guest.
+function Gate() {
+  const { user, guest, checking } = useAuth();
+  if (checking) return <p className="boot">Loading…</p>;
+  if (!user && !guest) return <Login />;
+  return <Workspace key={user ? user.id : "guest"} />;   // new key = fresh state for a different account
+}
+
+function Workspace() {
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [settings, updateSettings, resetSettings] = useSettings();
   const [setup, setSetup] = useState(null);
@@ -97,7 +112,7 @@ export default function App() {
   const rate = (rating) => api.feedback({ trip_id: savedTripId, rating, request: lastRequest }).catch(() => {});
 
   return (
-    <Layout tripCount={trips.length} toast={toast}>
+    <Layout tripCount={trips.length} toast={toast} user={user} onLogout={logout}>
       <Routes>
         <Route path="/" element={<Dashboard trips={trips} onOpenTrip={openTrip} />} />
         <Route path="/planner" element={
@@ -114,11 +129,11 @@ export default function App() {
             <PageHead title="Saved trips" sub="Stored in the database, so they are still here after a refresh." />
             <SavedTrips trips={trips} onOpen={openTrip} onDelete={deleteTrip} />
           </>} />
-        <Route path="/places" element={<Places interests={setup?.interests || []} notify={notify} onChanged={loadSetup} />} />
+        <Route path="/places" element={<Places interests={setup?.interests || []} notify={notify} onChanged={loadSetup} canEdit={!!user} />} />
         <Route path="/algorithms" element={<Algorithms />} />
         <Route path="/settings" element={
           <Settings settings={settings} update={updateSettings} reset={resetSettings} setup={setup} trips={trips}
-                    notify={notify} onDeleteAllTrips={deleteAllTrips} onApplyDefaults={applyDefaults} />} />
+                    notify={notify} onDeleteAllTrips={deleteAllTrips} onApplyDefaults={applyDefaults} user={user} onLogout={logout} />} />
         <Route path="*" element={<PageHead title="Page not found" sub="Use the menu on the left." />} />
       </Routes>
     </Layout>

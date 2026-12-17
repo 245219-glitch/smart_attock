@@ -1,8 +1,13 @@
 // api.js - every call to the Flask backend lives here.
+const TOKEN_KEY = "smart-attock-token";
+export const getToken = () => { try { return localStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; } };
+export const setToken = (t) => { try { t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); } catch { /* storage blocked */ } };
+
 async function request(url, options) {
+  const token = getToken();
   const res = await fetch(url, {
-    headers: { "Content-Type": "application/json" },
     ...options,
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   });
   let data = null;
   try { data = await res.json(); } catch { /* empty body */ }
@@ -11,6 +16,9 @@ async function request(url, options) {
 }
 
 export const api = {
+  register: (name, email, password) => request("/api/auth/register", { method: "POST", body: JSON.stringify({ name, email, password }) }),
+  login: (email, password) => request("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  me: () => request("/api/auth/me"),
   setup: () => request("/api/setup"),
   plan: (payload) => request("/api/plan", { method: "POST", body: JSON.stringify(payload) }),
   compare: (start, goal, extra = {}) =>
