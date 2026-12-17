@@ -276,7 +276,7 @@
     "history",
     "photography"
    ],
-   "description": "Historic town known for Gurdwara Panja Sahib."
+   "description": "Old town on the Grand Trunk Road with a Mughal-era tomb and a lively bazaar."
   },
   "Wah Garden": {
    "open": "08:00",
@@ -933,6 +933,18 @@
    "Ayub National Park",
    12,
    6.6
+  ],
+  [
+   "Hasan Abdal",
+   "Panja Sahib",
+   3,
+   0.5
+  ],
+  [
+   "Hazro Jct",
+   "Hazro Bazaar",
+   2,
+   0.5
   ]
  ]
 }
