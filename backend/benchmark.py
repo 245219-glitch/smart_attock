@@ -124,6 +124,28 @@ def summarise(rows, problems):
     return "\n".join(out)
 
 
+def web_summary(rows, problems):
+    """The "all roads open" numbers for the AI lab page."""
+    out = {"searches": len(rows), "invalid": sum(1 for r in rows if not r["valid_path"]),
+           "problems": len(problems), "open": {}}
+    for objective in OBJECTIVES:
+        sub = [r for r in rows if r["setting"] == "open" and r["objective"] == objective and r["found"]]
+        best = {}
+        for r in sub:
+            k = (r["start"], r["goal"])
+            best[k] = min(best.get(k, float("inf")), r["cost"])
+        table = []
+        for m in Planner.METHODS:
+            mine = [r for r in sub if r["method"] == m]
+            table.append({"method": m, "cases": len(mine),
+                          "optimal_pct": round(100 * sum(1 for r in mine if r["optimal"]) / len(mine), 1),
+                          "extra_pct": round(statistics.mean((r["cost"] / best[(r["start"], r["goal"])] - 1) * 100 for r in mine), 1),
+                          "expanded": round(statistics.mean(r["expanded"] for r in mine), 1),
+                          "time_ms": round(statistics.mean(r["time_ms"] for r in mine), 3)})
+        out["open"][objective] = table
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenarios", type=int, default=20, help="number of random road-closure scenarios")
@@ -146,6 +168,8 @@ def main():
     md_path = os.path.join(BASE, "results", "benchmark_summary.md")
     with open(md_path, "w", encoding="utf-8") as f:
         f.write(summary + "\n")
+    with open(os.path.join(BASE, "results", "benchmark_summary.json"), "w", encoding="utf-8") as f:
+        json.dump(web_summary(rows, problems), f, indent=1)          # read by the website
 
     print(summary)
     print("\nSaved:", csv_path)

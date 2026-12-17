@@ -10,7 +10,7 @@ FEATURES = [
     "n_interests",     # interests the visitor ticked
     "match_ratio",     # share of visited places that match an interest
     "avg_matches",     # average number of matching tags per visited place
-    "total_minutes",   # whole trip length
+    "total_minutes",   # whole trip length, including the drive home
     "travel_minutes",  # time driving
     "visit_minutes",   # time at the places
     "wait_minutes",    # time spent waiting for places to open

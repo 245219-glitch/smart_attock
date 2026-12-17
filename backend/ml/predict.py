@@ -3,9 +3,6 @@
 
 import os
 
-import joblib
-import numpy as np
-
 from ml.features import plan_features, to_vector
 
 MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "rating_model.joblib")
@@ -19,8 +16,9 @@ def load_model(force=False):
         return _bundle
     _tried = True
     try:
+        import joblib          # optional: installed by requirements-ml.txt
         _bundle = joblib.load(MODEL_PATH)
-    except Exception:          # no file yet, or saved with an incompatible library version
+    except Exception:          # libraries not installed, no file yet, or an incompatible version
         _bundle = None
     return _bundle
 
@@ -31,8 +29,8 @@ def predict_rating(plan, request):
     if bundle is None:
         return None
     try:
-        vector = np.array([to_vector(plan_features(plan, request))])
-        value = float(np.clip(bundle["model"].predict(vector)[0], 1, 5))
+        vector = [to_vector(plan_features(plan, request))]
+        value = min(5.0, max(1.0, float(bundle["model"].predict(vector)[0])))
     except Exception:
         return None
     return {"value": round(value, 1), "model": bundle["name"], "data": bundle.get("data", "simulated")}

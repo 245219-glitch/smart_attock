@@ -64,11 +64,12 @@ def generate(n=3000, seed=2026):
             "places": rng.sample(places, rng.randint(1, 5)),
             "objective": rng.choice(OBJECTIVES),
             "closed_roads": rng.sample(roads, rng.choice([0, 0, 0, 1, 2, 3])),
+            "round_trip": rng.random() < 0.8,
         }
         try:
             plan = planner.plan_trip(request["start"], request["places"], request["depart"],
                                      request["hours"], request["interests"],
-                                     request["objective"], request["closed_roads"])
+                                     request["objective"], request["closed_roads"], request["round_trip"])
         except ValueError:
             continue
         f = plan_features(plan, request)
