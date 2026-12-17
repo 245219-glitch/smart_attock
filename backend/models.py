@@ -1,8 +1,13 @@
 # models.py - database tables (SQLite through SQLAlchemy)
-from datetime import datetime
+from datetime import datetime, timezone
 from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
+
+
+def utcnow():
+    """UTC without tzinfo, the format SQLite stores."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class Node(db.Model):
@@ -46,16 +51,21 @@ class Interest(db.Model):
 
 
 class User(db.Model):
-    """A person who signed up. Only a password HASH is stored, never the password."""
+    """A person with an account. Only a password HASH is stored, never the password.
+    It is "" for people who only use Google sign-in."""
     __tablename__ = "users"
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(80), nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    google_sub = db.Column(db.String(64), nullable=True, unique=True)     # Google's permanent id for this person
+    is_admin = db.Column(db.Boolean, nullable=False, default=False)       # may edit places (see make_admin.py)
+    token_version = db.Column(db.Integer, nullable=False, default=0)      # raising it signs out every device
+    created_at = db.Column(db.DateTime, default=utcnow)
 
     def to_dict(self):
-        return {"id": self.id, "name": self.name, "email": self.email}
+        return {"id": self.id, "name": self.name, "email": self.email,
+                "is_admin": bool(self.is_admin), "google": bool(self.google_sub)}
 
 
 class Trip(db.Model):
@@ -65,8 +75,9 @@ class Trip(db.Model):
     title = db.Column(db.String(120), nullable=False)
     request_json = db.Column(db.Text, nullable=False)   # what the user asked
     plan_json = db.Column(db.Text, nullable=False)      # what A* returned
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)   # None = saved as a guest
+    guest_key = db.Column(db.String(64), nullable=True, index=True)              # which guest browser saved it
 
 
 class Feedback(db.Model):
@@ -77,4 +88,4 @@ class Feedback(db.Model):
     rating = db.Column(db.Integer, nullable=False)       # 1..5
     comment = db.Column(db.Text, default="")
     request_json = db.Column(db.Text, nullable=False, default="{}")
-    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=utcnow)
