@@ -279,6 +279,9 @@ class Planner:
             auto_picked = True
             if not selected:
                 raise ValueError("Choose at least one place or one interest.")
+            # many places can match: keep the best MAX_PLACES (most matching interests, then nearest to the start)
+            selected.sort(key=lambda n: (-len(self.matched(n, interests)), self.straight_km(start, n)))
+            selected = selected[:MAX_PLACES]
         if len(selected) > MAX_PLACES:
             raise ValueError(f"Please choose at most {MAX_PLACES} places.")
 

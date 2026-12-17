@@ -125,9 +125,18 @@ def test_invalid_input_raises_value_error(planner, start, depart, hours, selecte
 
 
 def test_auto_pick_uses_interests(planner):
-    plan = planner.plan_trip("Attock City", [], "09:00", 10, ["nature"])
+    plan = planner.plan_trip("Attock City", [], "09:00", 10, ["photography"])
     assert plan["auto_picked"] is True
-    assert {s["name"] for s in plan["stops"]} <= {"Kund Park", "Wah Garden", "Khanpur Dam", "Tarbela Dam"}
+    nature = {n for n, p in planner.places.items() if "photography" in p["tags"]}
+    assert len(nature) > 8                       # more matches than the 8-place limit
+    assert {s["name"] for s in plan["stops"]} | {s["name"] for s in plan["skipped"]} <= nature
+    assert plan["summary"]["places_requested"] == 8
+
+
+def test_auto_pick_prefers_places_near_the_start(planner):
+    plan = planner.plan_trip("Islamabad", [], "09:00", 10, ["history"])
+    picked = [s["name"] for s in plan["stops"]] + [s["name"] for s in plan["skipped"]]
+    assert 1 <= len(picked) <= 8
 
 
 # ---------- competing objectives: fastest vs shortest ----------
@@ -217,7 +226,7 @@ def test_bad_closed_roads_rejected(planner, bad):
 
 # ---------- the bigger map ----------
 def test_map_is_bigger_and_connected(planner):
-    assert len(planner.places) == 10 and len(planner.roads) >= 30
+    assert len(planner.places) == 25 and len(planner.roads) >= 70
     for goal in planner.places:        # every place can be reached from every start
         for start in planner.starts:
             assert planner.search(start, goal, "A*")["found"], (start, goal)

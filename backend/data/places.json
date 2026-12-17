@@ -1,405 +1,938 @@
 {
-  "note": "Sample dataset for the prototype. Coordinates, road times and opening hours are approximate - confirm them before real use.",
-  "interests": [
+ "note": "Sample dataset for the prototype. Coordinates, road times and opening hours are approximate - confirm them before real use.",
+ "interests": [
+  "history",
+  "nature",
+  "photography",
+  "religious",
+  "family",
+  "adventure",
+  "food"
+ ],
+ "starts": [
+  "Attock City",
+  "Wah Cantt",
+  "Islamabad",
+  "Rawalpindi"
+ ],
+ "nodes": {
+  "Attock City": {
+   "lat": 33.7667,
+   "lng": 72.3598,
+   "kind": "start"
+  },
+  "Wah Cantt": {
+   "lat": 33.771,
+   "lng": 72.7511,
+   "kind": "start"
+  },
+  "Islamabad": {
+   "lat": 33.6844,
+   "lng": 73.0479,
+   "kind": "start"
+  },
+  "Attock Fort": {
+   "lat": 33.893,
+   "lng": 72.244,
+   "kind": "place"
+  },
+  "Attock Khurd": {
+   "lat": 33.8979,
+   "lng": 72.2505,
+   "kind": "place"
+  },
+  "Kund Park": {
+   "lat": 33.915,
+   "lng": 72.233,
+   "kind": "place"
+  },
+  "Hasan Abdal": {
+   "lat": 33.8196,
+   "lng": 72.69,
+   "kind": "place"
+  },
+  "Wah Garden": {
+   "lat": 33.7977,
+   "lng": 72.7513,
+   "kind": "place"
+  },
+  "Taxila Museum": {
+   "lat": 33.7467,
+   "lng": 72.8281,
+   "kind": "place"
+  },
+  "Attock Bridge Jct": {
+   "lat": 33.8985,
+   "lng": 72.248,
+   "kind": "junction"
+  },
+  "GT Road Jct": {
+   "lat": 33.85,
+   "lng": 72.5,
+   "kind": "junction"
+  },
+  "Taxila Jct": {
+   "lat": 33.76,
+   "lng": 72.8,
+   "kind": "junction"
+  },
+  "Sirkap Ruins": {
+   "lat": 33.764,
+   "lng": 72.823,
+   "kind": "place"
+  },
+  "Dharmarajika Stupa": {
+   "lat": 33.753,
+   "lng": 72.865,
+   "kind": "place"
+  },
+  "Khanpur Dam": {
+   "lat": 33.8,
+   "lng": 72.94,
+   "kind": "place"
+  },
+  "Tarbela Dam": {
+   "lat": 34.089,
+   "lng": 72.699,
+   "kind": "place"
+  },
+  "Motorway Jct": {
+   "lat": 33.9,
+   "lng": 72.55,
+   "kind": "junction"
+  },
+  "Village Road Jct": {
+   "lat": 33.8,
+   "lng": 72.52,
+   "kind": "junction"
+  },
+  "Hazro Jct": {
+   "lat": 33.9086,
+   "lng": 72.4936,
+   "kind": "junction"
+  },
+  "Ghazi Jct": {
+   "lat": 33.98,
+   "lng": 72.63,
+   "kind": "junction"
+  },
+  "Rawalpindi": {
+   "lat": 33.5973,
+   "lng": 73.0479,
+   "kind": "start"
+  },
+  "Begum Ki Sarai": {
+   "lat": 33.879,
+   "lng": 72.268,
+   "kind": "place"
+  },
+  "Hazro Bazaar": {
+   "lat": 33.91,
+   "lng": 72.492,
+   "kind": "place"
+  },
+  "Makhad Sharif": {
+   "lat": 33.118,
+   "lng": 71.752,
+   "kind": "place"
+  },
+  "Panja Sahib": {
+   "lat": 33.8196,
+   "lng": 72.689,
+   "kind": "place"
+  },
+  "Jaulian Monastery": {
+   "lat": 33.765,
+   "lng": 72.885,
+   "kind": "place"
+  },
+  "Shah Allah Ditta Caves": {
+   "lat": 33.715,
+   "lng": 72.94,
+   "kind": "place"
+  },
+  "Golra Railway Museum": {
+   "lat": 33.694,
+   "lng": 72.981,
+   "kind": "place"
+  },
+  "Faisal Mosque": {
+   "lat": 33.7295,
+   "lng": 73.0372,
+   "kind": "place"
+  },
+  "Daman-e-Koh": {
+   "lat": 33.74,
+   "lng": 73.058,
+   "kind": "place"
+  },
+  "Saidpur Village": {
+   "lat": 33.742,
+   "lng": 73.066,
+   "kind": "place"
+  },
+  "Margalla Trail 3": {
+   "lat": 33.737,
+   "lng": 73.075,
+   "kind": "place"
+  },
+  "Pakistan Monument": {
+   "lat": 33.693,
+   "lng": 73.069,
+   "kind": "place"
+  },
+  "Lok Virsa Museum": {
+   "lat": 33.689,
+   "lng": 73.076,
+   "kind": "place"
+  },
+  "Raja Bazaar": {
+   "lat": 33.616,
+   "lng": 73.06,
+   "kind": "place"
+  },
+  "Ayub National Park": {
+   "lat": 33.562,
+   "lng": 73.082,
+   "kind": "place"
+  },
+  "Attock Interchange": {
+   "lat": 33.81,
+   "lng": 72.42,
+   "kind": "junction"
+  },
+  "Burhan Interchange": {
+   "lat": 33.79,
+   "lng": 72.63,
+   "kind": "junction"
+  },
+  "Haripur": {
+   "lat": 33.9946,
+   "lng": 72.933,
+   "kind": "junction"
+  },
+  "Golra Mor": {
+   "lat": 33.69,
+   "lng": 72.99,
+   "kind": "junction"
+  },
+  "Fateh Jang": {
+   "lat": 33.565,
+   "lng": 72.638,
+   "kind": "junction"
+  },
+  "Pindigheb": {
+   "lat": 33.24,
+   "lng": 72.265,
+   "kind": "junction"
+  },
+  "Margalla Jct": {
+   "lat": 33.71,
+   "lng": 73.06,
+   "kind": "junction"
+  },
+  "Faizabad": {
+   "lat": 33.662,
+   "lng": 73.084,
+   "kind": "junction"
+  }
+ },
+ "places": {
+  "Attock Fort": {
+   "open": "09:00",
+   "close": "17:00",
+   "visit_minutes": 60,
+   "tags": [
     "history",
+    "photography"
+   ],
+   "description": "Mughal fort built by Akbar in 1581 above the Indus."
+  },
+  "Attock Khurd": {
+   "open": "08:00",
+   "close": "18:00",
+   "visit_minutes": 45,
+   "tags": [
+    "history",
+    "photography"
+   ],
+   "description": "Old railway town beside the Attock bridges and the river meeting point."
+  },
+  "Kund Park": {
+   "open": "09:00",
+   "close": "19:00",
+   "visit_minutes": 90,
+   "tags": [
     "nature",
     "photography"
-  ],
-  "starts": [
-    "Attock City",
-    "Wah Cantt",
-    "Islamabad"
-  ],
-  "nodes": {
-    "Attock City": {
-      "lat": 33.7667,
-      "lng": 72.3598,
-      "kind": "start"
-    },
-    "Wah Cantt": {
-      "lat": 33.771,
-      "lng": 72.7511,
-      "kind": "start"
-    },
-    "Islamabad": {
-      "lat": 33.6844,
-      "lng": 73.0479,
-      "kind": "start"
-    },
-    "Attock Fort": {
-      "lat": 33.893,
-      "lng": 72.244,
-      "kind": "place"
-    },
-    "Attock Khurd": {
-      "lat": 33.8979,
-      "lng": 72.2505,
-      "kind": "place"
-    },
-    "Kund Park": {
-      "lat": 33.915,
-      "lng": 72.233,
-      "kind": "place"
-    },
-    "Hasan Abdal": {
-      "lat": 33.8196,
-      "lng": 72.69,
-      "kind": "place"
-    },
-    "Wah Garden": {
-      "lat": 33.7977,
-      "lng": 72.7513,
-      "kind": "place"
-    },
-    "Taxila Museum": {
-      "lat": 33.7467,
-      "lng": 72.8281,
-      "kind": "place"
-    },
-    "Attock Bridge Jct": {
-      "lat": 33.8985,
-      "lng": 72.248,
-      "kind": "junction"
-    },
-    "GT Road Jct": {
-      "lat": 33.85,
-      "lng": 72.5,
-      "kind": "junction"
-    },
-    "Taxila Jct": {
-      "lat": 33.76,
-      "lng": 72.8,
-      "kind": "junction"
-    },
-    "Sirkap Ruins": {
-      "lat": 33.764,
-      "lng": 72.823,
-      "kind": "place"
-    },
-    "Dharmarajika Stupa": {
-      "lat": 33.753,
-      "lng": 72.865,
-      "kind": "place"
-    },
-    "Khanpur Dam": {
-      "lat": 33.8,
-      "lng": 72.94,
-      "kind": "place"
-    },
-    "Tarbela Dam": {
-      "lat": 34.089,
-      "lng": 72.699,
-      "kind": "place"
-    },
-    "Motorway Jct": {
-      "lat": 33.9,
-      "lng": 72.55,
-      "kind": "junction"
-    },
-    "Village Road Jct": {
-      "lat": 33.8,
-      "lng": 72.52,
-      "kind": "junction"
-    },
-    "Hazro Jct": {
-      "lat": 33.9086,
-      "lng": 72.4936,
-      "kind": "junction"
-    },
-    "Ghazi Jct": {
-      "lat": 33.98,
-      "lng": 72.63,
-      "kind": "junction"
-    }
+   ],
+   "description": "Riverside picnic park on the Indus with open lawns and water views."
   },
-  "places": {
-    "Attock Fort": {
-      "open": "09:00",
-      "close": "17:00",
-      "visit_minutes": 60,
-      "tags": [
-        "history",
-        "photography"
-      ],
-      "description": "Mughal fort built by Akbar in 1581 above the Indus."
-    },
-    "Attock Khurd": {
-      "open": "08:00",
-      "close": "18:00",
-      "visit_minutes": 45,
-      "tags": [
-        "history",
-        "photography"
-      ],
-      "description": "Old railway town beside the Attock bridges and the river meeting point."
-    },
-    "Kund Park": {
-      "open": "09:00",
-      "close": "19:00",
-      "visit_minutes": 90,
-      "tags": [
-        "nature",
-        "photography"
-      ],
-      "description": "Riverside picnic park on the Indus with open lawns and water views."
-    },
-    "Hasan Abdal": {
-      "open": "07:00",
-      "close": "18:00",
-      "visit_minutes": 60,
-      "tags": [
-        "history",
-        "photography"
-      ],
-      "description": "Historic town known for Gurdwara Panja Sahib."
-    },
-    "Wah Garden": {
-      "open": "08:00",
-      "close": "18:00",
-      "visit_minutes": 60,
-      "tags": [
-        "nature",
-        "history",
-        "photography"
-      ],
-      "description": "Mughal-era garden with shaded paths and water channels."
-    },
-    "Taxila Museum": {
-      "open": "09:00",
-      "close": "16:30",
-      "visit_minutes": 90,
-      "tags": [
-        "history"
-      ],
-      "description": "Gandhara sculpture and finds from the ancient city of Taxila."
-    },
-    "Sirkap Ruins": {
-      "open": "08:00",
-      "close": "17:00",
-      "visit_minutes": 60,
-      "tags": [
-        "history",
-        "photography"
-      ],
-      "description": "Ruins of the planned Greek-era city of Taxila with straight streets and stupa bases."
-    },
-    "Dharmarajika Stupa": {
-      "open": "08:00",
-      "close": "17:00",
-      "visit_minutes": 45,
-      "tags": [
-        "history",
-        "photography"
-      ],
-      "description": "One of the oldest Buddhist stupa complexes near Taxila, set among ruined monasteries."
-    },
-    "Khanpur Dam": {
-      "open": "09:00",
-      "close": "18:00",
-      "visit_minutes": 75,
-      "tags": [
-        "nature",
-        "photography"
-      ],
-      "description": "Reservoir on the Haro River with lake views and boating areas."
-    },
-    "Tarbela Dam": {
-      "open": "09:00",
-      "close": "17:00",
-      "visit_minutes": 90,
-      "tags": [
-        "nature",
-        "photography"
-      ],
-      "description": "Giant earth-filled dam on the Indus. Public access and viewpoints are restricted, so confirm before travel."
-    }
+  "Hasan Abdal": {
+   "open": "07:00",
+   "close": "18:00",
+   "visit_minutes": 60,
+   "tags": [
+    "history",
+    "photography"
+   ],
+   "description": "Historic town known for Gurdwara Panja Sahib."
   },
-  "roads": [
-    [
-      "Attock City",
-      "Attock Bridge Jct",
-      22,
-      20
-    ],
-    [
-      "Attock City",
-      "GT Road Jct",
-      22,
-      20
-    ],
-    [
-      "Attock Bridge Jct",
-      "GT Road Jct",
-      35,
-      33
-    ],
-    [
-      "Attock Bridge Jct",
-      "Attock Fort",
-      6,
-      3
-    ],
-    [
-      "Attock Bridge Jct",
-      "Attock Khurd",
-      4,
-      2
-    ],
-    [
-      "Attock Fort",
-      "Attock Khurd",
-      8,
-      4
-    ],
-    [
-      "Attock Bridge Jct",
-      "Kund Park",
-      15,
-      11
-    ],
-    [
-      "Attock Khurd",
-      "Kund Park",
-      18,
-      13
-    ],
-    [
-      "GT Road Jct",
-      "Hasan Abdal",
-      24,
-      22
-    ],
-    [
-      "Hasan Abdal",
-      "Wah Garden",
-      14,
-      9
-    ],
-    [
-      "Hasan Abdal",
-      "Taxila Jct",
-      20,
-      16
-    ],
-    [
-      "Wah Garden",
-      "Taxila Jct",
-      12,
-      7
-    ],
-    [
-      "Wah Cantt",
-      "Wah Garden",
-      8,
-      4
-    ],
-    [
-      "Wah Cantt",
-      "Taxila Jct",
-      14,
-      8
-    ],
-    [
-      "Taxila Jct",
-      "Taxila Museum",
-      8,
-      4
-    ],
-    [
-      "Islamabad",
-      "Taxila Jct",
-      40,
-      36
-    ],
-    [
-      "Attock City",
-      "Motorway Jct",
-      20,
-      26
-    ],
-    [
-      "Motorway Jct",
-      "Hasan Abdal",
-      15,
-      20
-    ],
-    [
-      "Attock City",
-      "Village Road Jct",
-      28,
-      17
-    ],
-    [
-      "Village Road Jct",
-      "Hasan Abdal",
-      24,
-      17
-    ],
-    [
-      "Village Road Jct",
-      "GT Road Jct",
-      12,
-      7
-    ],
-    [
-      "Attock City",
-      "Hazro Jct",
-      30,
-      24
-    ],
-    [
-      "Hazro Jct",
-      "GT Road Jct",
-      12,
-      9
-    ],
-    [
-      "Hazro Jct",
-      "Ghazi Jct",
-      25,
-      20
-    ],
-    [
-      "Ghazi Jct",
-      "Hasan Abdal",
-      32,
-      24
-    ],
-    [
-      "Ghazi Jct",
-      "Tarbela Dam",
-      25,
-      18
-    ],
-    [
-      "Taxila Museum",
-      "Sirkap Ruins",
-      6,
-      3
-    ],
-    [
-      "Sirkap Ruins",
-      "Taxila Jct",
-      8,
-      4
-    ],
-    [
-      "Taxila Museum",
-      "Dharmarajika Stupa",
-      12,
-      6
-    ],
-    [
-      "Dharmarajika Stupa",
-      "Taxila Jct",
-      16,
-      9
-    ],
-    [
-      "Taxila Jct",
-      "Khanpur Dam",
-      30,
-      22
-    ]
+  "Wah Garden": {
+   "open": "08:00",
+   "close": "18:00",
+   "visit_minutes": 60,
+   "tags": [
+    "nature",
+    "history",
+    "photography"
+   ],
+   "description": "Mughal-era garden with shaded paths and water channels."
+  },
+  "Taxila Museum": {
+   "open": "09:00",
+   "close": "16:30",
+   "visit_minutes": 90,
+   "tags": [
+    "history"
+   ],
+   "description": "Gandhara sculpture and finds from the ancient city of Taxila."
+  },
+  "Sirkap Ruins": {
+   "open": "08:00",
+   "close": "17:00",
+   "visit_minutes": 60,
+   "tags": [
+    "history",
+    "photography"
+   ],
+   "description": "Ruins of the planned Greek-era city of Taxila with straight streets and stupa bases."
+  },
+  "Dharmarajika Stupa": {
+   "open": "08:00",
+   "close": "17:00",
+   "visit_minutes": 45,
+   "tags": [
+    "history",
+    "photography"
+   ],
+   "description": "One of the oldest Buddhist stupa complexes near Taxila, set among ruined monasteries."
+  },
+  "Khanpur Dam": {
+   "open": "09:00",
+   "close": "18:00",
+   "visit_minutes": 75,
+   "tags": [
+    "nature",
+    "photography"
+   ],
+   "description": "Reservoir on the Haro River with lake views and boating areas."
+  },
+  "Tarbela Dam": {
+   "open": "09:00",
+   "close": "17:00",
+   "visit_minutes": 90,
+   "tags": [
+    "nature",
+    "photography"
+   ],
+   "description": "Giant earth-filled dam on the Indus. Public access and viewpoints are restricted, so confirm before travel."
+  },
+  "Begum Ki Sarai": {
+   "open": "08:00",
+   "close": "17:00",
+   "visit_minutes": 30,
+   "tags": [
+    "history",
+    "photography"
+   ],
+   "description": "Mughal-era travellers' inn on the old Grand Trunk route near Attock."
+  },
+  "Hazro Bazaar": {
+   "open": "10:00",
+   "close": "21:00",
+   "visit_minutes": 45,
+   "tags": [
+    "food",
+    "photography"
+   ],
+   "description": "Busy market town of the Chhachh plain, known for its sweets and snacks."
+  },
+  "Makhad Sharif": {
+   "open": "06:00",
+   "close": "20:00",
+   "visit_minutes": 60,
+   "tags": [
+    "religious",
+    "history"
+   ],
+   "description": "Historic shrine town on the Indus in the south of Attock district."
+  },
+  "Panja Sahib": {
+   "open": "07:00",
+   "close": "18:00",
+   "visit_minutes": 60,
+   "tags": [
+    "religious",
+    "history",
+    "photography"
+   ],
+   "description": "Gurdwara Panja Sahib in Hasan Abdal, a major Sikh pilgrimage site."
+  },
+  "Jaulian Monastery": {
+   "open": "08:30",
+   "close": "17:00",
+   "visit_minutes": 60,
+   "tags": [
+    "history",
+    "photography",
+    "adventure"
+   ],
+   "description": "Hilltop Buddhist monastery reached by a steep path."
+  },
+  "Shah Allah Ditta Caves": {
+   "open": "08:00",
+   "close": "18:00",
+   "visit_minutes": 60,
+   "tags": [
+    "history",
+    "nature",
+    "adventure"
+   ],
+   "description": "Ancient Buddhist caves under a banyan tree on the old Taxila route."
+  },
+  "Golra Railway Museum": {
+   "open": "09:00",
+   "close": "16:00",
+   "visit_minutes": 60,
+   "tags": [
+    "history",
+    "family"
+   ],
+   "description": "Victorian railway station with old engines, carriages and signals."
+  },
+  "Faisal Mosque": {
+   "open": "05:00",
+   "close": "22:00",
+   "visit_minutes": 45,
+   "tags": [
+    "religious",
+    "photography"
+   ],
+   "description": "Pakistan's national mosque at the foot of the Margalla Hills. Closed to visitors at prayer times."
+  },
+  "Daman-e-Koh": {
+   "open": "08:00",
+   "close": "22:00",
+   "visit_minutes": 60,
+   "tags": [
+    "nature",
+    "photography",
+    "family"
+   ],
+   "description": "Hillside viewpoint over Islamabad in the Margalla Hills."
+  },
+  "Saidpur Village": {
+   "open": "10:00",
+   "close": "23:00",
+   "visit_minutes": 75,
+   "tags": [
+    "food",
+    "history",
+    "photography"
+   ],
+   "description": "Restored Mughal-era village with restaurants and old temples."
+  },
+  "Margalla Trail 3": {
+   "open": "06:00",
+   "close": "18:00",
+   "visit_minutes": 120,
+   "tags": [
+    "adventure",
+    "nature"
+   ],
+   "description": "Popular hiking trail up to Pir Sohawa in the Margalla Hills."
+  },
+  "Pakistan Monument": {
+   "open": "09:00",
+   "close": "21:00",
+   "visit_minutes": 45,
+   "tags": [
+    "history",
+    "photography",
+    "family"
+   ],
+   "description": "Petal-shaped national monument on Shakarparian hill."
+  },
+  "Lok Virsa Museum": {
+   "open": "09:00",
+   "close": "17:00",
+   "visit_minutes": 75,
+   "tags": [
+    "history",
+    "family"
+   ],
+   "description": "Museum of Pakistan's folk heritage, crafts and music."
+  },
+  "Raja Bazaar": {
+   "open": "10:00",
+   "close": "21:00",
+   "visit_minutes": 60,
+   "tags": [
+    "food",
+    "photography"
+   ],
+   "description": "Crowded old bazaar of Rawalpindi with street food and spice markets."
+  },
+  "Ayub National Park": {
+   "open": "08:00",
+   "close": "20:00",
+   "visit_minutes": 75,
+   "tags": [
+    "nature",
+    "family"
+   ],
+   "description": "Large park with a lake, boating and play areas."
+  }
+ },
+ "roads": [
+  [
+   "Attock City",
+   "Attock Bridge Jct",
+   22,
+   20
+  ],
+  [
+   "Attock City",
+   "GT Road Jct",
+   22,
+   20
+  ],
+  [
+   "Attock Bridge Jct",
+   "GT Road Jct",
+   35,
+   33
+  ],
+  [
+   "Attock Bridge Jct",
+   "Attock Fort",
+   6,
+   3
+  ],
+  [
+   "Attock Bridge Jct",
+   "Attock Khurd",
+   4,
+   2
+  ],
+  [
+   "Attock Fort",
+   "Attock Khurd",
+   8,
+   4
+  ],
+  [
+   "Attock Bridge Jct",
+   "Kund Park",
+   15,
+   11
+  ],
+  [
+   "Attock Khurd",
+   "Kund Park",
+   18,
+   13
+  ],
+  [
+   "GT Road Jct",
+   "Hasan Abdal",
+   24,
+   22
+  ],
+  [
+   "Hasan Abdal",
+   "Wah Garden",
+   14,
+   9
+  ],
+  [
+   "Hasan Abdal",
+   "Taxila Jct",
+   20,
+   16
+  ],
+  [
+   "Wah Garden",
+   "Taxila Jct",
+   12,
+   7
+  ],
+  [
+   "Wah Cantt",
+   "Wah Garden",
+   8,
+   4
+  ],
+  [
+   "Wah Cantt",
+   "Taxila Jct",
+   14,
+   8
+  ],
+  [
+   "Taxila Jct",
+   "Taxila Museum",
+   8,
+   4
+  ],
+  [
+   "Islamabad",
+   "Taxila Jct",
+   40,
+   36
+  ],
+  [
+   "Attock City",
+   "Motorway Jct",
+   20,
+   26
+  ],
+  [
+   "Motorway Jct",
+   "Hasan Abdal",
+   15,
+   20
+  ],
+  [
+   "Attock City",
+   "Village Road Jct",
+   28,
+   17
+  ],
+  [
+   "Village Road Jct",
+   "Hasan Abdal",
+   24,
+   17
+  ],
+  [
+   "Village Road Jct",
+   "GT Road Jct",
+   12,
+   7
+  ],
+  [
+   "Attock City",
+   "Hazro Jct",
+   30,
+   24
+  ],
+  [
+   "Hazro Jct",
+   "GT Road Jct",
+   12,
+   9
+  ],
+  [
+   "Hazro Jct",
+   "Ghazi Jct",
+   25,
+   20
+  ],
+  [
+   "Ghazi Jct",
+   "Hasan Abdal",
+   32,
+   24
+  ],
+  [
+   "Ghazi Jct",
+   "Tarbela Dam",
+   25,
+   18
+  ],
+  [
+   "Taxila Museum",
+   "Sirkap Ruins",
+   6,
+   3
+  ],
+  [
+   "Sirkap Ruins",
+   "Taxila Jct",
+   8,
+   4
+  ],
+  [
+   "Taxila Museum",
+   "Dharmarajika Stupa",
+   12,
+   6
+  ],
+  [
+   "Dharmarajika Stupa",
+   "Taxila Jct",
+   16,
+   9
+  ],
+  [
+   "Taxila Jct",
+   "Khanpur Dam",
+   30,
+   22
+  ],
+  [
+   "Attock City",
+   "Attock Interchange",
+   15,
+   8.8
+  ],
+  [
+   "Attock City",
+   "Pindigheb",
+   79,
+   77.0
+  ],
+  [
+   "Attock Bridge Jct",
+   "Begum Ki Sarai",
+   8,
+   3.7
+  ],
+  [
+   "Begum Ki Sarai",
+   "GT Road Jct",
+   29,
+   27.1
+  ],
+  [
+   "GT Road Jct",
+   "Hazro Bazaar",
+   15,
+   8.7
+  ],
+  [
+   "Hazro Bazaar",
+   "Ghazi Jct",
+   38,
+   23.8
+  ],
+  [
+   "Ghazi Jct",
+   "Haripur",
+   57,
+   36.7
+  ],
+  [
+   "Haripur",
+   "Tarbela Dam",
+   50,
+   31.8
+  ],
+  [
+   "Haripur",
+   "Khanpur Dam",
+   45,
+   28.5
+  ],
+  [
+   "Haripur",
+   "Panja Sahib",
+   39,
+   37.2
+  ],
+  [
+   "GT Road Jct",
+   "Panja Sahib",
+   23,
+   21.3
+  ],
+  [
+   "Attock Interchange",
+   "Burhan Interchange",
+   18,
+   26.4
+  ],
+  [
+   "Burhan Interchange",
+   "Panja Sahib",
+   14,
+   8.3
+  ],
+  [
+   "Burhan Interchange",
+   "Golra Mor",
+   30,
+   47.4
+  ],
+  [
+   "Panja Sahib",
+   "Wah Garden",
+   10,
+   7.5
+  ],
+  [
+   "Panja Sahib",
+   "Taxila Jct",
+   17,
+   14.7
+  ],
+  [
+   "Sirkap Ruins",
+   "Jaulian Monastery",
+   20,
+   7.3
+  ],
+  [
+   "Taxila Museum",
+   "Jaulian Monastery",
+   20,
+   7.6
+  ],
+  [
+   "Jaulian Monastery",
+   "Khanpur Dam",
+   15,
+   8.8
+  ],
+  [
+   "Taxila Jct",
+   "Golra Mor",
+   25,
+   23.1
+  ],
+  [
+   "Golra Mor",
+   "Shah Allah Ditta Caves",
+   12,
+   7.0
+  ],
+  [
+   "Taxila Jct",
+   "Shah Allah Ditta Caves",
+   49,
+   19.4
+  ],
+  [
+   "Golra Mor",
+   "Golra Railway Museum",
+   4,
+   1.2
+  ],
+  [
+   "Golra Mor",
+   "Islamabad",
+   8,
+   6.5
+  ],
+  [
+   "Golra Mor",
+   "Fateh Jang",
+   46,
+   44.3
+  ],
+  [
+   "Golra Mor",
+   "Faisal Mosque",
+   14,
+   8.1
+  ],
+  [
+   "Fateh Jang",
+   "Pindigheb",
+   65,
+   62.6
+  ],
+  [
+   "Pindigheb",
+   "Makhad Sharif",
+   102,
+   67.0
+  ],
+  [
+   "Islamabad",
+   "Margalla Jct",
+   8,
+   4.0
+  ],
+  [
+   "Islamabad",
+   "Faisal Mosque",
+   12,
+   6.6
+  ],
+  [
+   "Margalla Jct",
+   "Faisal Mosque",
+   8,
+   3.9
+  ],
+  [
+   "Margalla Jct",
+   "Daman-e-Koh",
+   15,
+   5.3
+  ],
+  [
+   "Margalla Jct",
+   "Saidpur Village",
+   9,
+   4.7
+  ],
+  [
+   "Saidpur Village",
+   "Daman-e-Koh",
+   5,
+   1.2
+  ],
+  [
+   "Saidpur Village",
+   "Margalla Trail 3",
+   4,
+   1.3
+  ],
+  [
+   "Islamabad",
+   "Pakistan Monument",
+   6,
+   2.8
+  ],
+  [
+   "Pakistan Monument",
+   "Lok Virsa Museum",
+   4,
+   1.0
+  ],
+  [
+   "Islamabad",
+   "Faizabad",
+   7,
+   5.2
+  ],
+  [
+   "Faizabad",
+   "Pakistan Monument",
+   9,
+   4.8
+  ],
+  [
+   "Faizabad",
+   "Rawalpindi",
+   12,
+   10.3
+  ],
+  [
+   "Rawalpindi",
+   "Raja Bazaar",
+   7,
+   3.3
+  ],
+  [
+   "Rawalpindi",
+   "Ayub National Park",
+   12,
+   6.6
   ]
+ ]
 }
