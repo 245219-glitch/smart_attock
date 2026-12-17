@@ -1,52 +1,51 @@
 import { useState } from "react";
-import { cap, roadKey } from "../api";
+import { isClosed, roadKey } from "../api";
+import { useI18n } from "../i18n";
 import { Icons } from "./Icons";
+import { Choice } from "./Layout";
 
-export default function PlannerForm({ setup, state, setState, onSubmit, onAutoPick, busy, error }) {
-  const { start, depart, hours, interests, places, objective, closed } = state;
+export const MAX_PLACES = 8;       // the planner tries every order of up to 8 places
+
+export default function PlannerForm({ setup, form, patch, toggle, toggleRoad, onSubmit, busy, error }) {
+  const { t, name, clock, duration, km } = useI18n();
+  const { start, depart, hours, interests, places, objective, closed, roundTrip } = form;
   const [q, setQ] = useState("");
-  const MAX = 8;                                   // the planner tries every order of up to 8 places
-  const shown = setup.places.filter((p) => (p.name + " " + p.tags.join(" ")).toLowerCase().includes(q.trim().toLowerCase()));
-  const patch = (p) => setState((s) => ({ ...s, ...p }));
-  const toggle = (key, value) =>
-    setState((s) => ({
-      ...s,
-      [key]: s[key].includes(value) ? s[key].filter((v) => v !== value) : [...s[key], value],
-    }));
+  const find = q.trim().toLowerCase();
+  const shown = setup.places.filter((p) =>
+    [p.name, name(p.name), ...p.tags, ...p.tags.map((x) => t(`tag.${x}`))].join(" ").toLowerCase().includes(find));
 
   return (
-    <form className="panel form" onSubmit={(e) => { e.preventDefault(); onSubmit(); }} noValidate>
-      <h2>Plan your day</h2>
-      <p className="form-sub">Four quick choices, then we do the routing.</p>
-
+    <form className="board form" onSubmit={(e) => { e.preventDefault(); onSubmit(); }} noValidate>
       <div className="field">
-        <label htmlFor="start">Where are you starting?</label>
+        <label htmlFor="start">{t("plan.start")}</label>
         <select id="start" value={start} onChange={(e) => patch({ start: e.target.value })}>
-          {setup.starts.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
+          {setup.starts.map((s) => <option key={s.name} value={s.name}>{name(s.name)}</option>)}
         </select>
       </div>
-
-      <div className="row">
+      <div className="pair">
         <div className="field">
-          <label htmlFor="depart">Leaving at</label>
+          <label htmlFor="depart">{t("plan.depart")}</label>
           <input id="depart" type="time" value={depart} onChange={(e) => patch({ depart: e.target.value })} />
         </div>
-        <div className="field grow">
-          <label htmlFor="hours">Time available: <output>{hours} hours</output></label>
-          <input id="hours" type="range" min="2" max="12" step="0.5" value={hours}
-                 onChange={(e) => patch({ hours: e.target.value })} />
+        <div className="field">
+          <label htmlFor="hours">{t("plan.hours", { n: hours })}</label>
+          <input id="hours" type="range" min="2" max="14" step="0.5" value={hours} onChange={(e) => patch({ hours: e.target.value })} />
         </div>
       </div>
+      <label className="check">
+        <input type="checkbox" checked={roundTrip} onChange={(e) => patch({ roundTrip: e.target.checked })} />
+        <span>{t("plan.round")}<small>{t("plan.roundHint")}</small></span>
+      </label>
 
       <fieldset className="field">
-        <legend>What do you enjoy?</legend>
+        <legend>{t("plan.enjoy")}</legend>
         <div className="chips">
           {setup.interests.map((i) => {
-            const Icon = Icons[i] || Icons.spark;
+            const Icon = Icons[i] || Icons.star;
             return (
-              <label key={i} className="chip">
+              <label key={i}>
                 <input type="checkbox" checked={interests.includes(i)} onChange={() => toggle("interests", i)} />
-                <span><Icon width="16" height="16" />{cap(i)}</span>
+                <span><Icon width="18" height="18" />{t(`tag.${i}`)}</span>
               </label>
             );
           })}
@@ -54,73 +53,48 @@ export default function PlannerForm({ setup, state, setState, onSubmit, onAutoPi
       </fieldset>
 
       <fieldset className="field">
-        <legend>Places to visit <span className="legend-count">{places.length} selected</span></legend>
-        <p className="hint">Tick up to {MAX}. Leave them all empty and we will choose up to {MAX} places that match your interests.</p>
-        <input className="place-search" type="search" placeholder="Search places or interests" aria-label="Search places"
-               value={q} onChange={(e) => setQ(e.target.value)} />
-        <ul className="places">
-          {shown.length === 0 && <li className="hint">No place matches “{q}”.</li>}
-          {shown.map((p) => {
-            const Icon = Icons[p.tags[0]] || Icons.history;
-            return (
-              <li key={p.name}>
-                <label className={"place" + (places.includes(p.name) ? " on" : "")}>
-                  <input type="checkbox" checked={places.includes(p.name)} disabled={!places.includes(p.name) && places.length >= MAX} onChange={() => toggle("places", p.name)} />
-                  <span className={"pthumb " + p.tags[0]} aria-hidden="true"><Icon /></span>
-                  <span className="pinfo">
-                    <b>{p.name}</b>
-                    <small>{p.open} to {p.close}, about {p.visit_minutes} min</small>
-                    <span className="tags">{p.tags.map((t) => <span key={t} className="tag">{cap(t)}</span>)}</span>
-                  </span>
-                  <span className="box" />
-                </label>
-              </li>
-            );
-          })}
+        <legend>{t("plan.places")}</legend>
+        <p className="hint">{places.length === 0 ? t("plan.placesHint") : t("plan.selected", { n: places.length })}
+          {places.length > 0 && <button type="button" className="link" onClick={() => patch({ places: [] })}>{t("plan.clear")}</button>}</p>
+        <input type="search" placeholder={t("plan.search")} aria-label={t("plan.search")} value={q} onChange={(e) => setQ(e.target.value)} />
+        <ul className="pick-list">
+          {shown.length === 0 && <li className="hint">{t("plan.noMatch", { q })}</li>}
+          {shown.map((p) => (
+            <li key={p.name}>
+              <label className="check">
+                <input type="checkbox" checked={places.includes(p.name)} disabled={!places.includes(p.name) && places.length >= MAX_PLACES}
+                       onChange={() => toggle("places", p.name)} />
+                <span>{name(p.name)}<small>{t("plan.open", { open: clock(p.open), close: clock(p.close), min: p.visit_minutes })}</small></span>
+              </label>
+            </li>
+          ))}
         </ul>
       </fieldset>
-
 
       <fieldset className="field">
-        <legend>Route priority</legend>
-        <div className="seg">
-          {setup.objectives.map((o) => (
-            <label key={o.value} className={objective === o.value ? "on" : ""}>
-              <input type="radio" name="objective" value={o.value} checked={objective === o.value}
-                     onChange={() => patch({ objective: o.value })} />
-              <b>{o.label}</b><small>{o.hint}</small>
-            </label>
-          ))}
-        </div>
+        <legend>{t("plan.priority")}</legend>
+        <Choice name="objective" value={objective} onChange={(v) => patch({ objective: v })}
+                options={[{ value: "minutes", label: t("plan.fast"), hint: t("plan.fastHint") }, { value: "km", label: t("plan.short"), hint: t("plan.shortHint") }]} />
       </fieldset>
 
-      <details className="closures">
-        <summary>Road closures <span className="legend-count">{closed.length} closed</span></summary>
-        <p className="hint">Close a road to test the planner. It must find another way, or leave the place out if no route exists.</p>
-        <ul className="roads">
-          {setup.roads.map((r) => {
-            const key = roadKey(r);
-            return (
-              <li key={key}>
-                <label className={closed.includes(key) ? "shut" : ""}>
-                  <input type="checkbox" checked={closed.includes(key)} onChange={() => toggle("closed", key)} />
-                  <span>{r.a} ↔ {r.b}</span>
-                  <small>{r.minutes} min · {r.km} km</small>
-                </label>
-              </li>
-            );
-          })}
+      <details className="field">
+        <summary>{t("plan.closures")}{closed.length > 0 && ` (${t("plan.closed", { n: closed.length })})`}</summary>
+        <p className="hint">{t("plan.closuresHint")}
+          {closed.length > 0 && <button type="button" className="link" onClick={() => patch({ closed: [] })}>{t("plan.reopen")}</button>}</p>
+        <ul className="pick-list">
+          {setup.roads.map((r) => (
+            <li key={roadKey(r)}>
+              <label className="check">
+                <input type="checkbox" checked={isClosed(closed, r.a, r.b)} onChange={() => toggleRoad(r)} />
+                <span>{name(r.a)} ↔ {name(r.b)}<small>{duration(r.minutes)}, {km(r.km)}</small></span>
+              </label>
+            </li>
+          ))}
         </ul>
-        {closed.length > 0 && (
-          <button type="button" className="btn ghost small" onClick={() => patch({ closed: [] })}>Reopen all roads</button>
-        )}
       </details>
 
-      <div className="actions">
-        <button className="btn primary" type="submit" disabled={busy}>{busy ? "Routing…" : "Build my trip"}</button>
-        <button className="btn ghost" type="button" disabled={busy} onClick={onAutoPick}>Choose places for me</button>
-      </div>
-      <p className={"message" + (error ? " error" : "")} role="status" aria-live="polite">{error}</p>
+      <p className="message" role="alert">{error}</p>
+      <button className="btn primary wide" type="submit" disabled={busy}>{busy ? t("plan.building") : t("plan.build")}</button>
     </form>
   );
 }

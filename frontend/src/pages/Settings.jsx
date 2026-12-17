@@ -1,114 +1,65 @@
-import { PageHead } from "../components/Layout";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../auth";
+import { Choice, PageHead } from "../components/Layout";
+import { useI18n } from "../i18n";
+import { useSettings } from "../settings";
 
-function Choice({ name, value, onChange, options }) {
-  return (
-    <div className="choice" role="radiogroup" aria-label={name}>
-      {options.map((o) => (
-        <label key={o.value} className={"choice-item" + (value === o.value ? " on" : "")}>
-          <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
-          <span>{o.label}</span>
-          {o.hint && <small>{o.hint}</small>}
-        </label>
-      ))}
-    </div>
-  );
-}
+const Row = ({ title, hint, children }) => <div className="set-row"><div><h3>{title}</h3>{hint && <p className="hint">{hint}</p>}</div>{children}</div>;
 
-function Row({ title, hint, children }) {
-  return (
-    <div className="set-row">
-      <div className="set-text"><h3>{title}</h3>{hint && <p>{hint}</p>}</div>
-      <div className="set-control">{children}</div>
-    </div>
-  );
-}
+export default function Settings({ setup, trips, notify, onDeleteAll, onApply }) {
+  const { t, name, error } = useI18n();
+  const { settings: s, update, reset } = useSettings();
+  const { user, logout, logoutAll } = useAuth();
+  const [sure, setSure] = useState(false);
+  const pick = (key, title, options) => <Choice name={title} value={s[key]} onChange={(v) => update({ [key]: v })} options={options.map(([value, label]) => ({ value, label }))} />;
 
-export default function Settings({ settings, update, reset, setup, trips, notify, onDeleteAllTrips, onApplyDefaults, user, onLogout }) {
-  function exportTrips() {
-    const blob = new Blob([JSON.stringify(trips, null, 2)], { type: "application/json" });
+  function download() {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = "smart-attock-trips.json"; a.click();
-    URL.revokeObjectURL(a.href); notify("Trips exported");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(trips, null, 2)], { type: "application/json" }));
+    a.download = "smart-attock-trips.json"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    notify(t("set.exported"));
   }
-  async function deleteAll() {
-    if (!window.confirm(`Delete all ${trips.length} saved trips? This cannot be undone.`)) return;
-    await onDeleteAllTrips();
-  }
+  const everywhere = () => logoutAll().then(() => notify(t("set.loggedOut"))).catch((e) => notify(error(e)));
 
   return (
-    <>
-      <PageHead title="Settings" sub="Saved in this browser. They change how the site looks and what the planner starts with.">
-        <button className="btn ghost small" onClick={() => { reset(); notify("Settings reset"); }}>Reset to defaults</button>
-      </PageHead>
+    <div className="page narrow">
+      <PageHead title={t("set.title")} sub={t("set.sub")}><button className="btn" onClick={() => { reset(); notify(t("set.resetDone")); }}>{t("set.reset")}</button></PageHead>
 
-      <section className="card-box">
-        <div className="card-head"><h2>Account</h2></div>
-        <Row title={user ? user.name : "Guest"} hint={user ? user.email : "You are using the site without an account."}>
-          <button className="btn ghost small" onClick={onLogout}>{user ? "Log out" : "Log in or create account"}</button>
-        </Row>
+      <section><h2>{t("set.account")}</h2>
+        {user
+          ? <Row title={user.name + (user.is_admin ? ` (${t("set.admin")})` : "")} hint={<bdi>{user.email}</bdi>}><div className="row-keys">
+              <button className="btn" onClick={() => { logout(); notify(t("set.loggedOut")); }}>{t("set.logout")}</button>
+              <button className="link" onClick={everywhere}>{t("set.logoutAll")}</button></div></Row>
+          : <Row title={t("set.guest")}><Link className="btn primary" to="/login">{t("nav.login")}</Link></Row>}
       </section>
 
-      <section className="card-box">
-        <div className="card-head"><h2>Appearance</h2></div>
-        <Row title="Theme" hint="System follows your device setting.">
-          <Choice name="Theme" value={settings.theme} onChange={(v) => update({ theme: v })}
-            options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} />
-        </Row>
-        <Row title="Text size">
-          <Choice name="Text size" value={settings.textSize} onChange={(v) => update({ textSize: v })}
-            options={[{ value: "small", label: "Small" }, { value: "medium", label: "Medium" }, { value: "large", label: "Large" }]} />
-        </Row>
-        <Row title="Spacing" hint="Compact fits more on the screen.">
-          <Choice name="Spacing" value={settings.density} onChange={(v) => update({ density: v })}
-            options={[{ value: "comfortable", label: "Comfortable" }, { value: "compact", label: "Compact" }]} />
-        </Row>
-        <Row title="Reduce motion" hint="Turns off animated routes and transitions.">
-          <label className="switch">
-            <input type="checkbox" role="switch" checked={settings.reduceMotion} onChange={(e) => update({ reduceMotion: e.target.checked })} />
-            <span className="switch-track"><span className="switch-dot" /></span>
-            <span className="switch-label">{settings.reduceMotion ? "On" : "Off"}</span>
-          </label>
-        </Row>
+      <section><h2>{t("set.look")}</h2>
+        <Row title={t("set.lang")}>{pick("lang", t("set.lang"), [["en", "English"], ["ur", "اردو"]])}</Row>
+        <Row title={t("set.theme")}>{pick("theme", t("set.theme"), [["light", t("set.light")], ["dark", t("set.dark")], ["system", t("set.system")]])}</Row>
+        <Row title={t("set.text")}>{pick("textSize", t("set.text"), [["small", t("set.small")], ["medium", t("set.medium")], ["large", t("set.large")]])}</Row>
+        <Row title={t("set.space")}>{pick("density", t("set.space"), [["comfortable", t("set.comfortable")], ["compact", t("set.compact")]])}</Row>
+        <label className="check"><input type="checkbox" checked={s.reduceMotion} onChange={(e) => update({ reduceMotion: e.target.checked })} /><span>{t("set.motion")}<small>{t("set.motionHint")}</small></span></label>
       </section>
 
-      <section className="card-box">
-        <div className="card-head"><h2>Planner defaults</h2></div>
-        <Row title="Starting point">
-          <select value={settings.defaultStart} onChange={(e) => update({ defaultStart: e.target.value })}>
-            <option value="">First in the list</option>
-            {setup?.starts.map((s) => <option key={s.name} value={s.name}>{s.name}</option>)}
-          </select>
-        </Row>
-        <Row title="Leaving time">
-          <input type="time" value={settings.defaultDepart} onChange={(e) => update({ defaultDepart: e.target.value })} />
-        </Row>
-        <Row title="Hours available" hint={`${settings.defaultHours} hours`}>
-          <input type="range" min="2" max="14" step="1" value={settings.defaultHours} onChange={(e) => update({ defaultHours: e.target.value })} aria-label="Hours available" />
-        </Row>
-        <Row title="Route priority">
-          <Choice name="Route priority" value={settings.defaultObjective} onChange={(v) => update({ defaultObjective: v })}
-            options={[{ value: "minutes", label: "Fastest", hint: "least driving time" }, { value: "km", label: "Shortest", hint: "fewest kilometres" }]} />
-        </Row>
-        <div className="set-actions">
-          <button className="btn primary small" onClick={() => { onApplyDefaults(); notify("Defaults applied to the planner"); }}>Apply to the planner now</button>
-          <span className="muted small-text">New visits to the planner use these automatically.</span>
+      <section><h2>{t("set.defaults")}</h2>
+        <div className="trio">
+          <label>{t("set.start")}<select value={s.defaultStart} onChange={(e) => update({ defaultStart: e.target.value })}><option value="">{t("set.first")}</option>{setup.starts.map((x) => <option key={x.name} value={x.name}>{name(x.name)}</option>)}</select></label>
+          <label>{t("plan.depart")}<input type="time" value={s.defaultDepart} onChange={(e) => e.target.value && update({ defaultDepart: e.target.value })} /></label>
+          <label>{t("plan.hours", { n: s.defaultHours })}<input type="range" min="2" max="14" step="0.5" value={s.defaultHours} onChange={(e) => update({ defaultHours: e.target.value })} /></label>
+        </div>
+        <Row title={t("plan.priority")}>{pick("defaultObjective", t("plan.priority"), [["minutes", t("plan.fast")], ["km", t("plan.short")]])}</Row>
+        <button className="btn" onClick={() => { onApply(); notify(t("set.applied")); }}>{t("set.apply")}</button>
+      </section>
+
+      <section><h2>{t("set.data")}</h2>
+        <div className="row-keys">
+          <button className="btn" onClick={download} disabled={!trips.length}>{t("set.export")}</button>
+          {sure ? <><span>{t("set.sureAll", { n: trips.length })}</span><button className="btn danger" onClick={() => { setSure(false); onDeleteAll(); }}>{t("set.deleteAll")}</button><button className="btn" onClick={() => setSure(false)}>{t("trips.cancel")}</button></>
+            : <button className="btn" onClick={() => setSure(true)} disabled={!trips.length}>{t("set.deleteAll")}</button>}
         </div>
       </section>
-
-      <section className="card-box">
-        <div className="card-head"><h2>Your data</h2></div>
-        <Row title="Export saved trips" hint={`${trips.length} saved trip${trips.length === 1 ? "" : "s"}, as a JSON file.`}>
-          <button className="btn ghost small" onClick={exportTrips} disabled={trips.length === 0}>Download JSON</button>
-        </Row>
-        <Row title="Delete all saved trips" hint="Removes them from the database.">
-          <button className="btn danger small" onClick={deleteAll} disabled={trips.length === 0}>Delete all</button>
-        </Row>
-      </section>
-
-      <section className="card-box">
-        <div className="card-head"><h2>About</h2></div>
-        <p className="muted small-text">Smart Attock · AI Lab project · A* search with React, Flask and SQLite. Place data are approximate. Ratings used to train the model were simulated.</p>
-      </section>
-    </>
+    </div>
   );
 }
