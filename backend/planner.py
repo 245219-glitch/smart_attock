@@ -10,7 +10,6 @@
 
 import math
 import time
-from itertools import permutations
 
 from scoring import score_place
 
@@ -18,11 +17,23 @@ MIN_PER_KM = 0.5     # 120 km/h in a straight line: never faster than a real roa
 KM_PER_KM = 1.0      # a road is never shorter than the straight line
 OBJECTIVES = ("minutes", "km")
 MAX_PLACES = 8       # 8! = 40320 visiting orders is still quick
+MAX_CACHED_LEGS = 20000   # every set of closed roads has its own legs, so the cache needs a ceiling
+
+
+class PlanError(ValueError):
+    """A problem the visitor can fix. `code` lets the website show it in any language."""
+    def __init__(self, code, message, **params):
+        super().__init__(message)
+        self.code, self.params = code, params
 
 
 def to_minutes(text):
-    h, m = text.split(":")
-    return int(h) * 60 + int(m)
+    """"09:30" -> 570. Raises ValueError for anything that is not a real clock time."""
+    h, m = str(text).split(":")
+    h, m = int(h), int(m)
+    if not (0 <= h <= 23 and 0 <= m <= 59):
+        raise ValueError("Not a clock time: " + str(text))
+    return h * 60 + m
 
 
 def to_clock(minutes):
@@ -62,12 +73,14 @@ class Planner:
     def parse_closed(self, closed_roads):
         """[[a, b], ...] -> frozenset of closed roads. Raises ValueError for bad input."""
         blocked = set()
+        if closed_roads is not None and not isinstance(closed_roads, (list, tuple)):
+            raise PlanError("bad_road", "Closed roads must be a list of pairs.")
         for pair in closed_roads or []:
             if not isinstance(pair, (list, tuple)) or len(pair) != 2:
-                raise ValueError("Each closed road must be a pair of places.")
+                raise PlanError("bad_road", "Each closed road must be a pair of places.")
             key = frozenset((str(pair[0]), str(pair[1])))
             if key not in self.road_set:
-                raise ValueError("Unknown road: " + str(pair[0]) + " - " + str(pair[1]))
+                raise PlanError("bad_road", "Unknown road: " + str(pair[0]) + " - " + str(pair[1]))
             blocked.add(key)
         return frozenset(blocked)
 
@@ -119,7 +132,7 @@ class Planner:
         if method not in self.METHODS:
             raise ValueError("Unknown method: " + str(method))
         if objective not in OBJECTIVES:
-            raise ValueError("Choose fastest (minutes) or shortest (km).")
+            raise PlanError("bad_objective", "Choose fastest (minutes) or shortest (km).")
         if start not in self.graph or goal not in self.graph:
             raise ValueError("Unknown start or goal.")
 
@@ -190,6 +203,8 @@ class Planner:
         r = self.search(start, goal, "A*", objective, blocked, trace)
         result = (r["path"], r["cost"], r["expanded"])
         if trace is None:
+            if len(self.leg_cache) >= MAX_CACHED_LEGS:
+                self.leg_cache.clear()
             self.leg_cache[key] = result
         return result
 
@@ -200,39 +215,83 @@ class Planner:
     def score(self, name, interests):
         return score_place(self.places[name], interests, {"name": name})
 
-    # ---------- simulate one visiting order ----------
-    def simulate(self, order, start, depart, budget, interests, objective="minutes", blocked=frozenset()):
-        clock, here, end_limit = depart, start, depart + budget
-        stops, skipped, score, km_total = [], [], 0, 0
-        for name in order:
-            path, _, explored = self.a_star(here, name, objective=objective, blocked=blocked)
-            if path is None:
-                # no open road connects the last stop to this place
-                skipped.append({"name": name, "reason": "No road route exists from " + here + " to " + name + "."})
-                continue
-            cost = self.path_minutes(path)            # driving time of the chosen route
-            arrive = clock + cost
-            p = self.places[name]
-            open_m, close_m, visit = to_minutes(p["open"]), to_minutes(p["close"]), p["visit_minutes"]
-            wait = max(0, open_m - arrive)
-            begin = arrive + wait
-            leave = begin + visit
-            if arrive >= close_m:
-                skipped.append({"name": name, "reason": f"Already closed when you would arrive at {to_clock(arrive)} (closes {to_clock(close_m)})."})
-            elif leave > close_m:
-                skipped.append({"name": name, "reason": f"Not enough time before it closes at {to_clock(close_m)}. You would arrive at {to_clock(arrive)}."})
-            elif leave > end_limit:
-                skipped.append({"name": name, "reason": f"Does not fit in your {round(budget / 60, 1)} hours. You would finish at {to_clock(leave)}."})
-            else:
-                km = self.path_km(path)
-                stops.append({"name": name, "path": path, "travel": cost, "km": km,
-                              "explored": explored, "arrive": arrive, "wait": wait,
-                              "begin": begin, "leave": leave})
-                score += self.score(name, interests)
-                km_total += km
-                clock, here = leave, name
-        return {"stops": stops, "skipped": skipped, "score": score, "end": clock,
-                "km_total": round(km_total, 1)}
+    # ---------- visiting order ----------
+    def try_stop(self, state, name, trip):
+        """Drive from where we are to `name` and see whether the stop works.
+        Returns (new state, None) or (same state, why it was left out)."""
+        path, _, explored = self.a_star(state["here"], name, objective=trip["objective"], blocked=trip["blocked"])
+        if path is None:
+            return state, {"name": name, "code": "no_route", "params": {"from": state["here"]},
+                           "reason": "No road route exists from " + state["here"] + " to " + name + "."}
+        cost, p = self.path_minutes(path), self.places[name]
+        arrive = state["clock"] + cost
+        open_m, close_m = to_minutes(p["open"]), to_minutes(p["close"])
+        wait = max(0, open_m - arrive)
+        leave = arrive + wait + p["visit_minutes"]
+        # a round trip must also leave enough time for the drive home
+        home = 0
+        if trip["round_trip"]:
+            home = self.path_minutes(self.a_star(name, trip["start"], objective=trip["objective"],
+                                                 blocked=trip["blocked"])[0])
+        if arrive >= close_m:
+            return state, {"name": name, "code": "closed", "params": {"arrive": to_clock(arrive), "close": to_clock(close_m)},
+                           "reason": f"Already closed when you would arrive at {to_clock(arrive)} (closes {to_clock(close_m)})."}
+        if leave > close_m:
+            return state, {"name": name, "code": "closes_soon", "params": {"arrive": to_clock(arrive), "close": to_clock(close_m)},
+                           "reason": f"Not enough time before it closes at {to_clock(close_m)}. You would arrive at {to_clock(arrive)}."}
+        if leave + home > trip["end_limit"]:
+            hours = round(trip["budget"] / 60, 1)
+            what = "be home" if trip["round_trip"] else "finish"
+            return state, {"name": name, "code": "over_budget_home" if trip["round_trip"] else "over_budget",
+                           "params": {"hours": hours, "finish": to_clock(leave + home)},
+                           "reason": f"Does not fit in your {hours} hours. You would {what} at {to_clock(leave + home)}."}
+        km = self.path_km(path)
+        stop = {"name": name, "path": path, "travel": cost, "km": km, "explored": explored,
+                "arrive": arrive, "wait": wait, "begin": arrive + wait, "leave": leave}
+        return {"clock": leave, "here": name, "km": state["km"] + km,
+                "score": state["score"] + self.score(name, trip["interests"]),
+                "stops": state["stops"] + [stop]}, None
+
+    def finish(self, state, skipped, trip):
+        """Add the drive home (round trips) and the totals used to compare orders."""
+        back = None
+        if trip["round_trip"] and state["stops"]:
+            path, _, explored = self.a_star(state["here"], trip["start"], objective=trip["objective"], blocked=trip["blocked"])
+            back = {"path": path, "travel": self.path_minutes(path), "km": self.path_km(path), "explored": explored}
+        return {"stops": state["stops"], "skipped": skipped, "score": state["score"], "back": back,
+                "end": state["clock"] + (back["travel"] if back else 0),
+                "km_total": round(state["km"] + (back["km"] if back else 0), 1)}
+
+    def best_order(self, selected, trip):
+        """Search every visiting order, sharing work between orders that begin the same way.
+        Highest score wins; equal scores are decided by the earlier finish (or fewer km).
+        Branch and bound: a branch is dropped as soon as visiting everything that is
+        left still could not beat the best plan found, so the answer is the same as
+        trying all n! orders one by one."""
+        worth = {n: self.score(n, trip["interests"]) for n in selected}
+        by_time = trip["objective"] == "minutes"
+        best = {"plan": None, "tie": None, "checked": 0}
+
+        def visit(state, left, skipped):
+            if not left:
+                best["checked"] += 1
+                r = self.finish(state, skipped, trip)
+                tie = r["end"] if by_time else r["km_total"]
+                b = best["plan"]
+                if b is None or r["score"] > b["score"] or (r["score"] == b["score"] and tie < best["tie"]):
+                    best["plan"], best["tie"] = r, tie
+                return
+            if best["plan"] is not None:
+                ceiling = state["score"] + sum(worth[n] for n in left)
+                so_far = state["clock"] if by_time else round(state["km"], 1)
+                if ceiling < best["plan"]["score"] or (ceiling == best["plan"]["score"] and so_far >= best["tie"]):
+                    return
+            for i, name in enumerate(left):
+                after, problem = self.try_stop(state, name, trip)
+                visit(after, left[:i] + left[i + 1:], skipped + [problem] if problem else skipped)
+
+        visit({"clock": trip["depart"], "here": trip["start"], "km": 0, "score": 0, "stops": []}, list(selected), [])
+        return best["plan"], best["checked"]
 
     # ---------- data for the website ----------
     def get_setup(self):
@@ -243,6 +302,7 @@ class Planner:
                         "visit_minutes": p["visit_minutes"], "tags": p["tags"], "description": p["description"]}
                        for n, p in self.places.items()],
             "interests": self.interests_list,
+            "methods": self.METHODS,
             "nodes": {n: {"lat": v["lat"], "lng": v["lng"], "kind": v["kind"]} for n, v in self.nodes.items()},
             "roads": [{"a": a, "b": b, "minutes": m, "km": km} for a, b, m, km in self.roads],
             "objectives": [{"value": "minutes", "label": "Fastest", "hint": "least driving time"},
@@ -250,49 +310,48 @@ class Planner:
         }
 
     def plan_trip(self, start, selected, depart_text, hours, interests,
-                  objective="minutes", closed_roads=None):
-        if start not in self.starts:
-            raise ValueError("Please choose a starting point.")
+                  objective="minutes", closed_roads=None, round_trip=True):
+        if not isinstance(start, str) or start not in self.starts:
+            raise PlanError("bad_start", "Please choose a starting point.")
         try:
             depart = to_minutes(depart_text)
         except (ValueError, AttributeError):
-            raise ValueError("Please enter a valid leaving time.")
+            raise PlanError("bad_time", "Please enter a valid leaving time.")
         try:
             hours = float(hours)
         except (TypeError, ValueError):
-            raise ValueError("Please enter how many hours you have.")
-        if hours < 1 or hours > 14:
-            raise ValueError("Time available must be between 1 and 14 hours.")
+            raise PlanError("bad_hours", "Please enter how many hours you have.")
+        if not 1 <= hours <= 14:          # written this way so that "nan" is refused too
+            raise PlanError("hours_range", "Time available must be between 1 and 14 hours.")
         if objective not in OBJECTIVES:
-            raise ValueError("Choose fastest (minutes) or shortest (km).")
+            raise PlanError("bad_objective", "Choose fastest (minutes) or shortest (km).")
         blocked = self.parse_closed(closed_roads)
 
-        interests = [i for i in interests if i in self.interests_list]
-        selected = list(dict.fromkeys(selected))
+        interests, selected = interests or [], selected or []
+        if not isinstance(interests, (list, tuple)) or not isinstance(selected, (list, tuple)):
+            raise PlanError("bad_list", "Places and interests must be lists.")
+        interests = [i for i in self.interests_list if i in interests]
         for n in selected:
-            if n not in self.places:
-                raise ValueError("Unknown place: " + str(n))
+            if not isinstance(n, str) or n not in self.places:
+                raise PlanError("unknown_place", "Unknown place: " + str(n), place=str(n)[:80])
+        selected = list(dict.fromkeys(selected))
 
         auto_picked = False
         if not selected:
             selected = [n for n in self.places if self.matched(n, interests)]
             auto_picked = True
             if not selected:
-                raise ValueError("Choose at least one place or one interest.")
+                raise PlanError("nothing_chosen", "Choose at least one place or one interest.")
             # many places can match: keep the best MAX_PLACES (most matching interests, then nearest to the start)
             selected.sort(key=lambda n: (-len(self.matched(n, interests)), self.straight_km(start, n)))
             selected = selected[:MAX_PLACES]
         if len(selected) > MAX_PLACES:
-            raise ValueError(f"Please choose at most {MAX_PLACES} places.")
+            raise PlanError("too_many", f"Please choose at most {MAX_PLACES} places.", max=MAX_PLACES)
 
         budget = hours * 60
-        best, best_tie = None, None
-        for order in permutations(selected):
-            r = self.simulate(order, start, depart, budget, interests, objective, blocked)
-            # same score -> prefer the better objective (less time, or fewer km)
-            tie = r["end"] if objective == "minutes" else r["km_total"]
-            if best is None or r["score"] > best["score"] or (r["score"] == best["score"] and tie < best_tie):
-                best, best_tie = r, tie
+        trip = {"start": start, "depart": depart, "budget": budget, "end_limit": depart + budget,
+                "interests": interests, "objective": objective, "blocked": blocked, "round_trip": bool(round_trip)}
+        best, checked = self.best_order(selected, trip)
 
         stops_out, travel_t, visit_t, wait_t, explored_t = [], 0, 0, 0, 0
         for i, s in enumerate(best["stops"], start=1):
@@ -312,6 +371,14 @@ class Planner:
             travel_t += s["travel"]; visit_t += p["visit_minutes"]
             wait_t += s["wait"]; explored_t += s["explored"]
 
+        back = None
+        if best["back"]:
+            b = best["back"]
+            back = {"name": start, "travel_minutes": b["travel"], "travel_km": b["km"], "arrive": to_clock(best["end"]),
+                    "via": b["path"][1:-1], "route_names": b["path"], "explored": b["explored"],
+                    "route_coords": [[self.nodes[x]["lat"], self.nodes[x]["lng"]] for x in b["path"]]}
+            travel_t += b["travel"]; explored_t += b["explored"]
+
         done = {s["name"] for s in best["stops"]} | {s["name"] for s in best["skipped"]} | set(selected)
         suggestions = [{"name": n, "matched": self.matched(n, interests), "description": p["description"]}
                        for n, p in self.places.items() if n not in done and self.matched(n, interests)]
@@ -319,12 +386,13 @@ class Planner:
         return {
             "start": {"name": start, "lat": self.nodes[start]["lat"], "lng": self.nodes[start]["lng"]},
             "depart": to_clock(depart), "auto_picked": auto_picked,
-            "stops": stops_out, "skipped": best["skipped"], "suggestions": suggestions,
+            "stops": stops_out, "return": back, "skipped": best["skipped"], "suggestions": suggestions,
             "summary": {"places_visited": len(stops_out), "places_requested": len(selected),
                         "finish": to_clock(best["end"]), "total_minutes": int(best["end"] - depart),
                         "travel_minutes": travel_t, "total_km": best["km_total"],
                         "visit_minutes": visit_t, "wait_minutes": wait_t,
                         "nodes_explored": explored_t, "orders_tried": math.factorial(len(selected)),
+                        "orders_completed": checked, "round_trip": bool(round_trip),
                         "score": best["score"], "objective": objective,
                         "closed_roads": len(blocked)},
         }

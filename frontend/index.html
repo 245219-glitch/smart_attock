@@ -1,15 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Smart Attock – plan a day trip around Attock</title>
-    <meta name="description" content="Choose your places, set your hours and get an efficient, opening-hours-aware route around Attock and nearby attractions." />
-    <meta name="theme-color" content="#0B2530" />
+    <title>Smart Attock: plan a day trip around Attock</title>
+    <meta name="description" content="Plan a day around Attock, Taxila and Islamabad in English or Urdu, and watch the search find each road." />
+    <meta name="theme-color" content="#0E6A52" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400&family=Rozha+One&display=swap" rel="stylesheet" />
+    <script>
+      // Set theme and language before the first paint, so the page never flashes the wrong one.
+      try {
+        var s = JSON.parse(localStorage.getItem("smart-attock-settings-v1") || "{}"), r = document.documentElement;
+        var dark = s.theme === "dark" || ((s.theme || "system") === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+        r.dataset.theme = dark ? "dark" : "light";
+        if (s.lang === "ur") { r.lang = "ur"; r.dir = "rtl"; }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

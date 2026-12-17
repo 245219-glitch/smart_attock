@@ -238,3 +238,49 @@ def test_eight_places_plan_finishes_quickly(planner):
     plan = planner.plan_trip("Attock City", list(planner.places)[:8], "08:00", 12, ["history"])
     assert time.perf_counter() - began < 5
     assert plan["summary"]["orders_tried"] == 40320
+
+# ---------- the drive home ----------
+def test_round_trip_counts_the_drive_home(planner):
+    args = ("Attock City", ["Taxila Museum"], "09:00", 8, ["history"])
+    there, one_way = planner.plan_trip(*args), planner.plan_trip(*args, round_trip=False)
+    home = there["return"]["travel_minutes"]
+    assert home == planner.search("Taxila Museum", "Attock City")["minutes"]
+    assert there["summary"]["total_minutes"] == one_way["summary"]["total_minutes"] + home
+    assert one_way["return"] is None
+
+
+def test_place_is_left_out_when_you_could_not_get_home_in_time(planner):
+    # 63 min there + 90 min visit = 153, home again = 216 minutes; 3 hours is not enough
+    args = ("Attock City", ["Taxila Museum"], "09:00", 3, ["history"])
+    assert planner.plan_trip(*args)["skipped"][0]["code"] == "over_budget_home"
+    assert len(planner.plan_trip(*args, round_trip=False)["stops"]) == 1
+
+
+def test_neighbouring_places_are_connected(planner):
+    assert planner.search("Hasan Abdal", "Panja Sahib")["minutes"] <= 5
+    assert planner.search("Hazro Jct", "Hazro Bazaar")["minutes"] <= 5
+
+
+# ---------- branch and bound ----------
+def test_shortcut_search_equals_trying_every_order(planner):
+    """The pruned search must give exactly the same best plan as brute force."""
+    import random
+    from itertools import permutations
+    rng = random.Random(5)
+    for _ in range(60):
+        chosen = rng.sample(list(planner.places), rng.randint(2, 5))
+        depart = rng.choice([420, 540, 660, 780])
+        budget = rng.choice([180, 300, 480, 660])
+        trip = {"start": rng.choice(planner.starts), "depart": depart, "budget": budget, "end_limit": depart + budget,
+                "interests": rng.sample(planner.interests_list, 2), "objective": rng.choice(["minutes", "km"]),
+                "blocked": frozenset(), "round_trip": rng.random() < 0.5}
+        best = None
+        for order in permutations(chosen):
+            state = {"clock": depart, "here": trip["start"], "km": 0, "score": 0, "stops": []}
+            for name in order:
+                state, _ = planner.try_stop(state, name, trip)
+            r = planner.finish(state, [], trip)
+            key = (-r["score"], r["end"] if trip["objective"] == "minutes" else r["km_total"])
+            best = key if best is None or key < best else best
+        got, _ = planner.best_order(chosen, trip)
+        assert (-got["score"], got["end"] if trip["objective"] == "minutes" else got["km_total"]) == best

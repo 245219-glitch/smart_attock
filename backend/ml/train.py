@@ -13,6 +13,7 @@
 # Run:  python -m ml.train
 
 import csv
+import json
 import os
 import warnings
 
@@ -186,6 +187,10 @@ def main():
 
     report = os.path.join(RESULTS_DIR, "ml_metrics.md")
     write_report(results, sizes, y, winner, report)
+    with open(os.path.join(RESULTS_DIR, "ml_metrics.json"), "w", encoding="utf-8") as f:   # read by the website
+        json.dump({"sizes": sizes, "winner": winner["name"], "data": "simulated",
+                   "models": [{"name": r["name"], "params": r["params"], "baseline": r["baseline"],
+                               "val": r["val"], "test": r["test"]} for r in results]}, f, indent=1)
     charts = write_charts(results, winner, X_test, y_test)
 
     print(open(report, encoding="utf-8").read())

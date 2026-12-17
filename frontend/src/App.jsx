@@ -1,140 +1,137 @@
-import { useCallback, useEffect, useState } from "react";
-import { Route, Routes, useNavigate } from "react-router-dom";
-import { api, keyToPair } from "./api";
-import Layout, { PageHead } from "./components/Layout";
-import ComparePanel from "./components/ComparePanel";
-import SavedTrips from "./components/SavedTrips";
-import Dashboard from "./pages/Dashboard";
-import Planner from "./pages/Planner";
-import Places from "./pages/Places";
-import Algorithms from "./pages/Algorithms";
-import Settings from "./pages/Settings";
-import Login from "./pages/Login";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, Route, Routes, useNavigate } from "react-router-dom";
+import { api, isClosed, keyToPair, roadKey } from "./api";
 import { AuthProvider, useAuth } from "./auth";
-import { useSettings } from "./settings";
+import Layout, { PageHead } from "./components/Layout";
+import { useI18n } from "./i18n";
+import Credits from "./pages/Credits";
+import Home from "./pages/Home";
+import Lab from "./pages/Lab";
+import Login from "./pages/Login";
+import Places from "./pages/Places";
+import Planner from "./pages/Planner";
+import Settings from "./pages/Settings";
+import Trips from "./pages/Trips";
+import { MAX_PLACES } from "./components/PlannerForm";
+import { lessMotion, SettingsProvider, useSettings } from "./settings";
 
 export default function App() {
-  return <AuthProvider><Gate /></AuthProvider>;
+  return <SettingsProvider><AuthProvider><Workspace /></AuthProvider></SettingsProvider>;
 }
 
-// Shows the login page until the visitor signs in or chooses to continue as a guest.
-function Gate() {
-  const { user, guest, checking } = useAuth();
-  if (checking) return <p className="boot">Loading…</p>;
-  if (!user && !guest) return <Login />;
-  return <Workspace key={user ? user.id : "guest"} />;   // new key = fresh state for a different account
-}
+const toRequest = (f) => ({
+  start: f.start, depart: f.depart, hours: f.hours, interests: f.interests, places: f.places,
+  objective: f.objective, closed_roads: f.closed.map(keyToPair), round_trip: f.roundTrip,
+});
+const fromDefaults = (s, setup) => ({
+  start: setup?.starts.some((x) => x.name === s.defaultStart) ? s.defaultStart : setup?.starts[0].name || "",
+  depart: s.defaultDepart, hours: s.defaultHours, objective: s.defaultObjective,
+});
 
 function Workspace() {
-  const { user, logout } = useAuth();
+  const { user, checking } = useAuth();
+  const { settings } = useSettings();
+  const { t, error } = useI18n();
   const navigate = useNavigate();
-  const [settings, updateSettings, resetSettings] = useSettings();
   const [setup, setSetup] = useState(null);
-  const [loadError, setLoadError] = useState("");
-  const [form, setForm] = useState({ start: settings.defaultStart, depart: settings.defaultDepart, hours: settings.defaultHours, interests: [], places: [], objective: settings.defaultObjective, closed: [] });
-  const [plan, setPlan] = useState(null);
-  const [lastRequest, setLastRequest] = useState(null);
-  const [savedTripId, setSavedTripId] = useState(null);
+  const [loadProblem, setLoadProblem] = useState(null);
+  const [form, setForm] = useState({ ...fromDefaults(settings), interests: [], places: [], closed: [], roundTrip: true });
+  const [made, setMade] = useState(null);             // { id, plan, request, key } for the plan on screen
+  const [savedId, setSavedId] = useState(null);
   const [trips, setTrips] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [problem, setProblem] = useState(null);
   const [toast, setToast] = useState("");
+  const timer = useRef(0);
 
-  const notify = (msg) => { setToast(msg); setTimeout(() => setToast(""), 2600); };
+  const notify = useCallback((text) => { clearTimeout(timer.current); setToast(text); timer.current = setTimeout(() => setToast(""), 3500); }, []);
   const refreshTrips = useCallback(() => api.trips().then(setTrips).catch(() => {}), []);
-  const loadSetup = useCallback(() =>
-    api.setup()
-      .then((s) => { setSetup(s); setForm((f) => ({ ...f, start: f.start || s.starts[0]?.name || "" })); })
-      .catch(() => setLoadError("Could not load the places. Is the Flask server running on port 5000?")), []);
+  const loadSetup = useCallback(() => api.setup().then((s) => {
+    setSetup(s); setLoadProblem(null);
+    setForm((f) => (f.start ? f : { ...f, ...fromDefaults(settings, s) }));
+  }).catch(setLoadProblem), []);
 
-  useEffect(() => { loadSetup(); refreshTrips(); }, [loadSetup, refreshTrips]);
+  useEffect(() => { loadSetup(); }, [loadSetup]);
+  useEffect(() => { if (!checking) { setTrips([]); setSavedId(null); refreshTrips(); } }, [user?.id, checking, refreshTrips]);
 
-  const scrollToResults = () =>
-    setTimeout(() => document.getElementById("results")?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }), 150);
+  const patch = useCallback((p) => setForm((f) => ({ ...f, ...p })), []);
+  const toggle = useCallback((key, value) => setForm((f) => ({ ...f, [key]: f[key].includes(value) ? f[key].filter((v) => v !== value) : [...f[key], value] })), []);
+  const toggleRoad = useCallback((r) => setForm((f) => ({
+    ...f, closed: isClosed(f.closed, r.a, r.b) ? f.closed.filter((k) => k !== `${r.a}|${r.b}` && k !== `${r.b}|${r.a}`) : [...f.closed, roadKey(r)] })), []);
 
-  async function build(autoPick) {
-    const places = autoPick ? [] : form.places;
-    if (autoPick) setForm((f) => ({ ...f, places: [] }));
-    const payload = {
-      start: form.start, depart: form.depart, hours: form.hours, interests: form.interests, places,
-      objective: form.objective, closed_roads: form.closed.map(keyToPair),
-    };
-    setBusy(true); setError("");
+  const showResults = () => setTimeout(() => {
+    const el = document.getElementById("results");
+    el?.scrollIntoView({ behavior: lessMotion() ? "auto" : "smooth", block: "start" });
+    el?.focus({ preventScroll: true });
+  }, 60);
+  const show = (plan, next, id) => { setForm(next); setMade({ id: `${Date.now()}`, plan, request: toRequest(next), key: JSON.stringify(toRequest(next)) }); setSavedId(id); };
+
+  async function build(base = form) {
+    setBusy(true); setProblem(null);
     try {
-      const out = await api.plan(payload);
-      if (out.plan.auto_picked) {
-        const names = [...out.plan.stops, ...out.plan.skipped].map((s) => s.name);
-        setForm((f) => ({ ...f, places: names }));
-      }
-      setPlan(out.plan); setLastRequest(payload); setSavedTripId(null);
-      scrollToResults();
-    } catch (e) {
-      setError(e.message || "Something went wrong talking to the server.");
-    } finally { setBusy(false); }
+      const { plan } = await api.plan(toRequest(base));
+      // when the planner chose the places, show its choice in the form
+      const next = plan.auto_picked ? { ...base, places: [...plan.stops, ...plan.skipped].map((s) => s.name) } : base;
+      show(plan, next, null);
+      showResults();
+    } catch (e) { setProblem(e); } finally { setBusy(false); }
   }
-
+  function pickPlace(n) {
+    if (!form.places.includes(n) && form.places.length >= MAX_PLACES) notify(t("home.full"));
+    else toggle("places", n);
+  }
+  function quickDay(changes) {
+    const next = { ...form, places: [], ...changes };
+    setForm(next); navigate("/planner"); build(next);
+  }
   async function saveTrip(title) {
-    try {
-      const out = await api.saveTrip(title, lastRequest, plan);
-      setSavedTripId(out.trip.id); refreshTrips(); notify("Trip saved to the database");
-    } catch (e) { notify(e.message); }
+    try { const r = await api.saveTrip(title, made.request); setSavedId(r.trip.id); refreshTrips(); notify(t("res.saved")); }
+    catch (e) { notify(error(e)); }
   }
-
   async function openTrip(id) {
     try {
-      const t = await api.trip(id);
-      setPlan(t.plan); setLastRequest(t.request); setSavedTripId(id);
-      const { closed_roads = [], objective = "minutes", ...rest } = t.request;
-      setForm((f) => ({
-        ...f, ...rest, objective, closed: closed_roads.map((r) => r.join("|")),
-        places: t.request.places?.length ? t.request.places : t.plan.stops.map((s) => s.name),
-      }));
-      navigate("/planner");
-      scrollToResults();
-    } catch (e) { notify(e.message); }
+      const { plan, request: r } = await api.trip(id);
+      show(plan, {
+        start: r.start, depart: r.depart, hours: String(r.hours), interests: r.interests || [], objective: r.objective || "minutes",
+        places: r.places?.length ? r.places : plan.stops.map((s) => s.name),
+        closed: (r.closed_roads || []).map((x) => x.join("|")), roundTrip: !!plan.return || r.round_trip === true,
+      }, id);
+      setProblem(null); navigate("/planner"); showResults();
+    } catch (e) { notify(error(e)); }
   }
-
-  async function deleteTrip(id) {
-    try { await api.deleteTrip(id); if (savedTripId === id) setSavedTripId(null); refreshTrips(); notify("Trip deleted"); }
-    catch (e) { notify(e.message); }
+  async function deleteTrips(ids, text) {
+    const results = await Promise.allSettled(ids.map((id) => api.deleteTrip(id)));
+    const failed = results.find((r) => r.status === "rejected");
+    if (ids.includes(savedId)) setSavedId(null);
+    refreshTrips(); notify(failed ? error(failed.reason) : text);
   }
+  const rate = (rating) => api.feedback({ trip_id: savedId, rating, request: made.request }).then(() => true).catch((e) => { notify(error(e)); return false; });
 
-  const applyDefaults = () => setForm((f) => ({
-    ...f, start: settings.defaultStart || setup?.starts[0]?.name || f.start, depart: settings.defaultDepart,
-    hours: settings.defaultHours, objective: settings.defaultObjective }));
-
-  async function deleteAllTrips() {
-    try { await Promise.all(trips.map((t) => api.deleteTrip(t.id))); setSavedTripId(null); refreshTrips(); notify("All saved trips deleted"); }
-    catch (e) { notify(e.message); }
+  const stale = !!made && made.key !== JSON.stringify(toRequest(form));
+  if (!setup) {
+    return (
+      <Layout tripCount={0} toast={toast}>
+        <div className="page narrow">{loadProblem
+          ? <div className="board empty"><p>{error(loadProblem)}</p><button className="btn primary" onClick={loadSetup}>{t("app.retry")}</button></div>
+          : <p>{t("app.loading")}</p>}</div>
+      </Layout>
+    );
   }
-
-  const rate = (rating) => api.feedback({ trip_id: savedTripId, rating, request: lastRequest }).catch(() => {});
-
   return (
-    <Layout tripCount={trips.length} toast={toast} user={user} onLogout={logout}>
+    <Layout tripCount={trips.length} toast={toast}>
       <Routes>
-        <Route path="/" element={<Dashboard trips={trips} onOpenTrip={openTrip} />} />
-        <Route path="/planner" element={
-          <Planner setup={setup} loadError={loadError} form={form} setForm={setForm} busy={busy} error={error}
-                   plan={plan} savedTripId={savedTripId} onBuild={build} onSave={saveTrip} onRate={rate} />} />
-        <Route path="/compare" element={
-          <>
-            <PageHead title="Compare algorithms" sub="Run BFS, DFS, UCS, GBFS and A* on the same drive and see how they differ." />
-            {setup ? <ComparePanel setup={setup} objective={form.objective} closed={form.closed} />
-              : <p className="message error">{loadError || "Loading…"}</p>}
-          </>} />
-        <Route path="/trips" element={
-          <>
-            <PageHead title="Saved trips" sub="Stored in the database, so they are still here after a refresh." />
-            <SavedTrips trips={trips} onOpen={openTrip} onDelete={deleteTrip} />
-          </>} />
-        <Route path="/places" element={<Places interests={setup?.interests || []} notify={notify} onChanged={loadSetup} canEdit={!!user} />} />
-        <Route path="/algorithms" element={<Algorithms />} />
-        <Route path="/settings" element={
-          <Settings settings={settings} update={updateSettings} reset={resetSettings} setup={setup} trips={trips}
-                    notify={notify} onDeleteAllTrips={deleteAllTrips} onApplyDefaults={applyDefaults} user={user} onLogout={logout} />} />
-        <Route path="*" element={<PageHead title="Page not found" sub="Use the menu on the left." />} />
+        <Route path="/" element={<Home setup={setup} trips={trips} form={form} onPick={pickPlace} onOpenTrip={openTrip} onQuickDay={quickDay} />} />
+        <Route path="/planner" element={<Planner setup={setup} form={form} patch={patch} toggle={toggle} toggleRoad={toggleRoad} busy={busy} problem={problem}
+          plan={made?.plan} planId={made?.id} stale={stale} saved={savedId !== null} onBuild={build} onSave={saveTrip} onRate={rate} />} />
+        <Route path="/lab" element={<Lab setup={setup} closed={form.closed} objective={form.objective} />} />
+        <Route path="/trips" element={<Trips trips={trips} onOpen={openTrip} onDelete={(id) => deleteTrips([id], t("trips.deleted"))} />} />
+        <Route path="/places" element={<Places interests={setup.interests} canEdit={!!user?.is_admin} notify={notify} onChanged={loadSetup}
+          chosen={form.places} onPick={pickPlace} />} />
+        <Route path="/credits" element={<Credits />} />
+        <Route path="/login" element={<Login notify={notify} />} />
+        <Route path="/settings" element={<Settings setup={setup} trips={trips} notify={notify} onApply={() => patch(fromDefaults(settings, setup))}
+          onDeleteAll={() => deleteTrips(trips.map((x) => x.id), t("set.deletedAll"))} />} />
+        <Route path="*" element={<div className="page narrow"><PageHead title={t("page.missing")} /><Link className="btn primary" to="/">{t("page.goHome")}</Link></div>} />
       </Routes>
     </Layout>
   );

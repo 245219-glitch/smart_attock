@@ -9,7 +9,12 @@ BACKEND = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, BACKEND)
 
 # API tests use a throw-away database file, never your real one
-os.environ["DATABASE_URL"] = "sqlite:///" + os.path.join(BACKEND, "test_smart_attock.db")
+TEST_DB = os.path.join(BACKEND, "test_smart_attock.db")
+if os.path.exists(TEST_DB):              # left over from a run that was interrupted
+    os.remove(TEST_DB)
+os.environ["DATABASE_URL"] = "sqlite:///" + TEST_DB
+os.environ["SECRET_KEY"] = "only-for-tests"
+os.environ["GOOGLE_CLIENT_ID"] = "test-client.apps.googleusercontent.com"
 
 from planner import Planner  # noqa: E402
 
