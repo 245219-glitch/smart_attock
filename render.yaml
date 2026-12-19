@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: smart-attock
+    runtime: python
+    plan: free
+    buildCommand: >-
+      pip install -r backend/requirements.txt -r backend/requirements-ml.txt gunicorn &&
+      cd frontend && npm install && npm run build
+    startCommand: cd backend && gunicorn app:app --bind 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: NODE_VERSION
+        value: 20
+      - key: SECRET_KEY
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
