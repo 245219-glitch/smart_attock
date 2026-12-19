@@ -336,7 +336,7 @@ smart_attock/
 
 - Report (PDF and Word): `docs/`
 - Slides (PPTX): `docs/`
-- Live deployment: add the link here after deploying
+- Live deployment: https://tehreem369malik.pythonanywhere.com/
 
 ## License
 
