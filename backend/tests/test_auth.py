@@ -15,8 +15,8 @@ def bearer(token):
 PLAN_BODY = {"start": "Attock City", "depart": "09:00", "hours": 8, "interests": ["history"], "places": ["Attock Fort"]}
 
 
-def make_plan(client):
-    return client.post("/api/plan", json=PLAN_BODY).json["plan"]
+def make_plan(api):
+    return api.post("/api/plan", json=PLAN_BODY).json["plan"]
 
 
 def test_register_then_me(client):
@@ -57,22 +57,22 @@ def test_login_is_throttled_after_repeated_failures(client):
     assert codes[:5] == [401] * 5 and codes[5] == 429
 
 
-def test_bad_or_missing_token_is_a_guest(client):
+def test_bad_or_missing_token_is_not_signed_in(client):
     assert client.get("/api/auth/me").status_code == 401
     assert client.get("/api/auth/me", headers=bearer("garbage")).status_code == 401
 
 
-def test_trips_are_private_to_each_user(client):
+def test_trips_are_private_to_each_user(client, api):
     _, a = signup(client)
     _, b = signup(client)
     ha, hb = bearer(a.json["token"]), bearer(b.json["token"])
-    plan = make_plan(client)
+    plan = make_plan(api)
     saved = client.post("/api/trips", json={"title": "A's trip", "request": PLAN_BODY, "plan": plan}, headers=ha)
     assert saved.status_code == 201
     tid = saved.json["trip"]["id"]
     assert [t["id"] for t in client.get("/api/trips", headers=ha).json] == [tid]
     assert client.get("/api/trips", headers=hb).json == []
-    assert tid not in [t["id"] for t in client.get("/api/trips").json]          # guests do not see it either
+    assert client.get("/api/trips").status_code == 401                          # no login, no trips
     assert client.get(f"/api/trips/{tid}", headers=hb).status_code == 404
     assert client.delete(f"/api/trips/{tid}", headers=hb).status_code == 404
     assert client.delete(f"/api/trips/{tid}", headers=ha).status_code == 200
@@ -104,7 +104,7 @@ def test_bad_place_values_are_refused_and_not_saved(client):
                 {"open": "17:00", "close": "09:00"}, {"tags": ["nonsense"]}, {"tags": "history"},
                 {"description": 5}):
         assert client.put(url, json=bad, headers=h).status_code == 400, bad
-    fort = next(p for p in client.get("/api/places").json if p["name"] == "Attock Fort")
+    fort = next(p for p in client.get("/api/places", headers=h).json if p["name"] == "Attock Fort")
     assert fort["open"] == "09:00" and fort["tags"] == ["history", "photography"]
 
 
@@ -114,22 +114,16 @@ def test_feedback_list_is_for_admins_only(client):
     assert client.get("/api/feedback", headers=bearer(reg.json["token"])).status_code == 403
 
 
-# ---------- guests ----------
-def test_guests_cannot_see_or_delete_each_others_trips(client):
-    a, b = {"X-Guest-Id": uuid.uuid4().hex}, {"X-Guest-Id": uuid.uuid4().hex}
-    tid = client.post("/api/trips", json={"request": PLAN_BODY}, headers=a).json["trip"]["id"]
-    assert [t["id"] for t in client.get("/api/trips", headers=a).json] == [tid]
-    assert client.get("/api/trips", headers=b).json == [] and client.get("/api/trips").json == []
-    assert client.delete(f"/api/trips/{tid}", headers=b).status_code == 404
-
-
-def test_guest_trips_move_into_the_account(client):
-    guest = {"X-Guest-Id": uuid.uuid4().hex}
-    tid = client.post("/api/trips", json={"request": PLAN_BODY}, headers=guest).json["trip"]["id"]
-    r = client.post("/api/auth/register", headers=guest,
-                    json={"name": "Was Guest", "email": f"{uuid.uuid4().hex}@example.com", "password": "goodpass123"})
-    assert [t["id"] for t in client.get("/api/trips", headers=bearer(r.json["token"])).json] == [tid]
-    assert client.get("/api/trips", headers=guest).json == []
+# ---------- old guest trips ----------
+def test_trips_without_an_owner_are_never_shown(client, api):
+    """Trips saved as a guest by an older version have no owner, so no account can see them."""
+    from app import app
+    from models import Trip, db
+    with app.app_context():
+        t = Trip(title="old guest trip", request_json="{}", plan_json="{}", user_id=None, guest_key="x")
+        db.session.add(t); db.session.commit(); tid = t.id
+    assert tid not in [t["id"] for t in api.get("/api/trips").json]
+    assert api.get(f"/api/trips/{tid}").status_code == 404
 
 
 def test_logout_everywhere_stops_old_tokens(client):

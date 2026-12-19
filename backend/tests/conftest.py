@@ -56,3 +56,25 @@ def client():
     path = os.path.join(BACKEND, "test_smart_attock.db")
     if os.path.exists(path):
         os.remove(path)
+
+
+class SignedIn:
+    """The test client, but every request carries a login token."""
+    def __init__(self, client, token):
+        self.client, self.headers = client, {"Authorization": f"Bearer {token}"}
+
+    def _call(self, method, url, **kw):
+        kw["headers"] = {**self.headers, **kw.get("headers", {})}
+        return getattr(self.client, method)(url, **kw)
+
+    def get(self, url, **kw): return self._call("get", url, **kw)
+    def post(self, url, **kw): return self._call("post", url, **kw)
+    def put(self, url, **kw): return self._call("put", url, **kw)
+    def delete(self, url, **kw): return self._call("delete", url, **kw)
+
+
+@pytest.fixture(scope="session")
+def api(client):
+    """A signed-in visitor, for testing the features that need an account."""
+    r = client.post("/api/auth/register", json={"name": "Tester", "email": "tester@example.com", "password": "goodpass123"})
+    return SignedIn(client, r.json["token"])

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
 import GoogleButton from "../components/GoogleButton";
 import Photo from "../components/Photo";
@@ -9,7 +9,9 @@ export default function Login({ notify }) {
   const { login, register, google } = useAuth();
   const { t, error } = useI18n();
   const navigate = useNavigate();
-  const [isNew, setIsNew] = useState(false);
+  const { state } = useLocation();
+  const from = ["/planner", "/lab", "/trips", "/places"].includes(state?.from) ? state.from : "/";
+  const [isNew, setIsNew] = useState(!!state?.isNew);
   const [f, setF] = useState({ name: "", email: "", password: "" });
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -21,7 +23,7 @@ export default function Login({ notify }) {
     try {
       const r = await action();
       notify(r.password_removed ? t("login.passwordRemoved") : t("login.welcome", { name: r.user.name }));
-      navigate("/");
+      navigate(from, { replace: true });
     } catch (e) { setProblem(e); setBusy(false); }
   }
   const submit = (e) => { e.preventDefault(); enter(() => (isNew ? register(f.name.trim(), f.email.trim(), f.password) : login(f.email.trim(), f.password))); };
@@ -31,6 +33,7 @@ export default function Login({ notify }) {
       <div className="login-photo"><Photo place="Saidpur Village" /></div>
       <section>
         <h1>{t(isNew ? "login.titleNew" : "login.title")}</h1>
+        {from !== "/" && <p className="locked-note" role="status">{t("login.needed", { page: t(`nav.${from.slice(1)}`) })}</p>}
         <p>{t("login.why")}</p>
         <GoogleButton onCredential={(c) => enter(() => google(c))} />
         <form onSubmit={submit} noValidate>
@@ -46,7 +49,7 @@ export default function Login({ notify }) {
           <button className="btn primary wide" disabled={busy}>{t(busy ? "login.wait" : isNew ? "login.create" : "login.go")}</button>
         </form>
         <p className="login-alt"><button type="button" className="link" onClick={() => { setIsNew(!isNew); setProblem(null); }}>{t(isNew ? "login.toOld" : "login.toNew")}</button>
-          <Link className="link" to="/">{t("login.guest")}</Link></p>
+          <Link className="link" to="/">{t("login.back")}</Link></p>
       </section>
     </div>
   );

@@ -43,6 +43,7 @@ export default function Settings({ setup, trips, notify, onDeleteAll, onApply })
         <label className="check"><input type="checkbox" checked={s.reduceMotion} onChange={(e) => update({ reduceMotion: e.target.checked })} /><span>{t("set.motion")}<small>{t("set.motionHint")}</small></span></label>
       </section>
 
+      {user && <>
       <section><h2>{t("set.defaults")}</h2>
         <div className="trio">
           <label>{t("set.start")}<select value={s.defaultStart} onChange={(e) => update({ defaultStart: e.target.value })}><option value="">{t("set.first")}</option>{setup.starts.map((x) => <option key={x.name} value={x.name}>{name(x.name)}</option>)}</select></label>
@@ -60,6 +61,7 @@ export default function Settings({ setup, trips, notify, onDeleteAll, onApply })
             : <button className="btn" onClick={() => setSure(true)} disabled={!trips.length}>{t("set.deleteAll")}</button>}
         </div>
       </section>
+      </>}
     </div>
   );
 }

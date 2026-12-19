@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, Route, Routes, useNavigate } from "react-router-dom";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { api, isClosed, keyToPair, roadKey } from "./api";
 import { AuthProvider, useAuth } from "./auth";
 import Layout, { PageHead } from "./components/Layout";
@@ -33,7 +33,10 @@ function Workspace() {
   const { settings } = useSettings();
   const { t, error } = useI18n();
   const navigate = useNavigate();
-  const [setup, setSetup] = useState(null);
+  const { pathname } = useLocation();
+  const [setup, setSetup] = useState(null);           // full map data: only for signed-in users
+  const [preview, setPreview] = useState(null);       // the little the home page shows before sign-in
+  const [pending, setPending] = useState(null);       // what a visitor asked for just before logging in
   const [loadProblem, setLoadProblem] = useState(null);
   const [form, setForm] = useState({ ...fromDefaults(settings), interests: [], places: [], closed: [], roundTrip: true });
   const [made, setMade] = useState(null);             // { id, plan, request, key } for the plan on screen
@@ -46,13 +49,23 @@ function Workspace() {
 
   const notify = useCallback((text) => { clearTimeout(timer.current); setToast(text); timer.current = setTimeout(() => setToast(""), 3500); }, []);
   const refreshTrips = useCallback(() => api.trips().then(setTrips).catch(() => {}), []);
+  const loadPreview = useCallback(() => api.preview().then((p) => { setPreview(p); setLoadProblem(null); }).catch(setLoadProblem), []);
   const loadSetup = useCallback(() => api.setup().then((s) => {
     setSetup(s); setLoadProblem(null);
     setForm((f) => (f.start ? f : { ...f, ...fromDefaults(settings, s) }));
   }).catch(setLoadProblem), []);
 
-  useEffect(() => { loadSetup(); }, [loadSetup]);
-  useEffect(() => { if (!checking) { setTrips([]); setSavedId(null); refreshTrips(); } }, [user?.id, checking, refreshTrips]);
+  useEffect(() => { loadPreview(); }, [loadPreview]);
+  // Signing in unlocks the map and the trips; signing out locks them again and forgets the last plan.
+  useEffect(() => {
+    if (checking) return;
+    setTrips([]); setSavedId(null); setMade(null); setProblem(null);
+    setForm((f) => ({ ...f, interests: [], places: [], closed: [], roundTrip: true }));   // the next person starts clean
+    if (user) { loadSetup(); refreshTrips(); } else setSetup(null);
+  }, [user?.id, checking, loadSetup, refreshTrips]);
+
+  /** A visitor without an account tried a feature: send them to log in, then carry on. */
+  const askLogin = (to, then = null, isNew = false) => { setPending(then); navigate("/login", { state: { from: to, isNew } }); };
 
   const patch = useCallback((p) => setForm((f) => ({ ...f, ...p })), []);
   const toggle = useCallback((key, value) => setForm((f) => ({ ...f, [key]: f[key].includes(value) ? f[key].filter((v) => v !== value) : [...f[key], value] })), []);
@@ -77,10 +90,12 @@ function Workspace() {
     } catch (e) { setProblem(e); } finally { setBusy(false); }
   }
   function pickPlace(n) {
+    if (!user) return askLogin("/planner", { pick: n });
     if (!form.places.includes(n) && form.places.length >= MAX_PLACES) notify(t("home.full"));
     else toggle("places", n);
   }
   function quickDay(changes) {
+    if (!user) return askLogin("/planner", { quick: changes });
     const next = { ...form, places: [], ...changes };
     setForm(next); navigate("/planner"); build(next);
   }
@@ -107,13 +122,36 @@ function Workspace() {
   }
   const rate = (rating) => api.feedback({ trip_id: savedId, rating, request: made.request }).then(() => true).catch((e) => { notify(error(e)); return false; });
 
+  // after logging in, finish what the visitor started
+  useEffect(() => {
+    if (!user || !setup || !pending) return;
+    const p = pending; setPending(null);
+    if (p.quick) quickDay(p.quick);
+    else if (p.pick && !form.places.includes(p.pick)) toggle("places", p.pick);
+  }, [user, setup, pending]);
+
   const stale = !!made && made.key !== JSON.stringify(toRequest(form));
-  if (!setup) {
+  const data = user ? setup : preview;
+  if (!data || checking) {
     return (
       <Layout tripCount={0} toast={toast}>
         <div className="page narrow">{loadProblem
-          ? <div className="board empty"><p>{error(loadProblem)}</p><button className="btn primary" onClick={loadSetup}>{t("app.retry")}</button></div>
+          ? <div className="board empty"><p>{error(loadProblem)}</p><button className="btn primary" onClick={user ? loadSetup : loadPreview}>{t("app.retry")}</button></div>
           : <p>{t("app.loading")}</p>}</div>
+      </Layout>
+    );
+  }
+  if (!user) {
+    return (
+      <Layout tripCount={0} toast={toast}>
+        <Routes>
+          <Route path="/" element={<Home setup={preview} trips={[]} form={form} onPick={pickPlace} onOpenTrip={openTrip} onQuickDay={quickDay} guest onLogin={askLogin} />} />
+          <Route path="/login" element={<Login notify={notify} />} />
+          <Route path="/settings" element={<Settings notify={notify} />} />
+          <Route path="/credits" element={<Credits />} />
+          {["/planner", "/lab", "/trips", "/places"].map((p) => <Route key={p} path={p} element={<Navigate to="/login" replace state={{ from: p }} />} />)}
+          <Route path="*" element={<div className="page narrow"><PageHead title={t("page.missing")} /><Link className="btn primary" to="/">{t("page.goHome")}</Link></div>} />
+        </Routes>
       </Layout>
     );
   }

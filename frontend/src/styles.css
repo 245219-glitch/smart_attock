@@ -55,6 +55,8 @@ main:focus, .results:focus { outline: none; }
 .top-in { display: flex; align-items: center; gap: .5rem 2rem; max-width: 80rem; margin-inline: auto; padding: 1rem 1.5rem; }
 .brand { display: flex; align-items: center; gap: .6rem; color: var(--accent); text-decoration: none; font: 800 1.3rem/1.2 var(--display); letter-spacing: -.02em; white-space: nowrap; }
 .brand span { color: var(--ink); }
+.brand small { display: block; font: 500 .78rem/1.35 var(--body); letter-spacing: 0; color: var(--ink-2); }
+:lang(ur) .brand small { line-height: 1.9; }
 :lang(ur) .brand { font-size: 1.15rem; line-height: 2; letter-spacing: 0; }
 .top nav { display: flex; gap: .25rem; margin-inline-start: auto; }
 .top nav a { display: flex; align-items: center; gap: .4rem; padding: .45rem .8rem; color: var(--ink); text-decoration: none; font-weight: 550; white-space: nowrap; border-radius: 6px; }
@@ -71,7 +73,7 @@ main:focus, .results:focus { outline: none; }
 .tool.who { background: var(--accent); color: var(--on-accent); border-radius: 50%; padding: 0; }
 /* on the home page the header sits on the photo */
 .top.over { position: absolute; inset-inline: 0; background: none; border: 0; }
-.top.over :is(.brand, .brand span, .tool:not(.who)) { color: #fff; }
+.top.over :is(.brand, .brand span, .brand small, .tool:not(.who)) { color: #fff; }
 .top.over .tool.login { border-color: rgb(255 255 255 / .7); }
 .top.over .tool:not(.who):hover { background: rgb(255 255 255 / .16); }
 
@@ -81,7 +83,7 @@ main:focus, .results:focus { outline: none; }
 .hero > .photo.blank svg { display: none; }
 .hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(9 20 16 / .62), rgb(9 20 16 / .12) 34%, rgb(9 20 16 / .30) 52%, rgb(9 20 16 / .80)); }
 .hero-in { position: relative; z-index: 1; inline-size: 100%; max-width: 80rem; margin-inline: auto; padding: 9rem 1.5rem 9.5rem; }
-.hero h1 { font-size: clamp(2.5rem, 1.6rem + 4vw, 4.5rem); max-inline-size: 13ch; line-height: 1.03; }
+.hero h1 { font-size: clamp(2.5rem, 1.6rem + 4vw, 4.5rem); max-inline-size: 15ch; line-height: 1.03; }
 :lang(ur) .hero h1 { font-size: clamp(1.8rem, 1.2rem + 2.6vw, 3.1rem); max-inline-size: 18ch; line-height: 1.8; }
 .hero p { font-size: 1.2rem; max-inline-size: 46ch; margin-block-start: 1rem; }
 :lang(ur) .hero p { font-size: 1.05rem; }
@@ -284,6 +286,7 @@ tbody th { white-space: nowrap; } td.long { min-inline-size: 20rem; } .hl { back
 }
 @media (max-width: 40rem) {
   :root { --section: 3.5rem; }
+  .brand small { display: none; }
   .top-in { padding: .6rem .9rem; gap: .4rem; } .brand, :lang(ur) .brand { font-size: 1.05rem; gap: .4rem; } .brand svg { inline-size: 26px; block-size: 26px; }
   .top-tools { gap: 0; } .tool { min-inline-size: 2.4rem; block-size: 2.4rem; padding: 0 .45rem; font-size: .88rem; } .tool.login { padding-inline: .7rem; }
   .stage-form { inline-size: 100%; } .stage-form label { flex: 1 1 8rem; }
@@ -294,3 +297,16 @@ tbody th { white-space: nowrap; } td.long { min-inline-size: 20rem; } .hl { back
 }
 [data-motion="reduce"] *, [data-motion="reduce"] *::before { animation: none !important; transition: none !important; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- what a visitor sees before signing in ---------- */
+.locked { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.locked button { display: grid; gap: .45rem; align-content: start; width: 100%; height: 100%; padding: 1.25rem; text-align: start; cursor: pointer;
+  background: var(--board); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r); font: inherit; }
+.locked button:hover { border-color: var(--accent); }
+.locked svg { width: 1.6rem; height: 1.6rem; color: var(--accent); }
+.locked strong { font: 700 1.15rem/1.3 var(--display); }
+.locked span { color: var(--ink-2); }
+.locked em { font-style: normal; font-weight: 600; color: var(--accent); margin-block-start: .35rem; }
+.locked-note { padding: .7rem .9rem; border-radius: var(--r); background: var(--tint); border: 1px solid var(--line); font-weight: 600; }
+@media (max-width: 900px) { .locked { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .locked { grid-template-columns: 1fr; } }

@@ -2,13 +2,13 @@ const s = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
 export default {
   "unit.h": "{n} h", "unit.min": "{n} min", "unit.km": "{n} km",
-  "app.name": "Smart Attock", "app.skip": "Skip to content", "app.loading": "Loading…",
+  "app.name": "Smart Attock", "app.tagline": "Day trips from Attock to Islamabad", "app.skip": "Skip to content", "app.loading": "Loading…",
   "app.retry": "Try again",
   "app.foot": "AI Lab project. Place data is approximate, so check opening hours before you travel.",
   "nav.home": "Home", "nav.planner": "Plan a day", "nav.lab": "AI lab", "nav.trips": "Saved trips", "nav.places": "Places",
   "nav.settings": "Settings", "nav.login": "Log in", "nav.toLight": "Switch to light theme", "nav.toDark": "Switch to dark theme", "nav.main": "Main",
 
-  "home.title": "Plan a day around Attock",
+  "home.title": "Plan a day from Attock to Islamabad",
   "home.lead": "Forts, gardens, monasteries and mountain views, put in the best order, open when you arrive, and home in time.",
   "home.enjoy": "What you enjoy", "home.time": "Time you have", "home.hours": "{n} hours",
   "home.popular": "Popular places", "home.popularText": "Add the ones you want to see, then plan your day.", "home.all": "See all {n} places",
@@ -79,7 +79,7 @@ export default {
   "lab.ratingsText": ({ n, avg }) => `${s(n, "rating")}, ${avg} stars on average.`,
   "lab.noResults": "The result files are missing. Run python benchmark.py and python -m ml.train in the backend folder.",
 
-  "trips.title": "Saved trips", "trips.sub": "Only you can see these.", "trips.guest": "Saved for this browser. Log in to keep them on every device.",
+  "trips.title": "Saved trips", "trips.sub": "Only you can see these.",
   "trips.empty": "No saved trips yet. Plan a day and press Save trip.", "trips.open": "Open", "trips.delete": "Delete",
   "trips.sure": "Delete “{title}”?", "trips.cancel": "Keep", "trips.deleted": "Trip deleted",
   "trips.stops": ({ n }) => s(n, "stop"),
@@ -89,7 +89,7 @@ export default {
   "places.opens": "Opens", "places.closes": "Closes", "places.visit": "Visit (minutes)", "places.tags": "Interests", "places.desc": "Description (English)",
 
   "set.title": "Settings", "set.sub": "Saved in this browser.", "set.reset": "Reset to defaults", "set.resetDone": "Settings reset",
-  "set.account": "Account", "set.guest": "You are using the site without an account.", "set.logout": "Log out", "set.logoutAll": "Log out on all devices", "set.loggedOut": "Logged out",
+  "set.account": "Account", "set.guest": "You are not logged in. Language and theme work without an account.", "set.logout": "Log out", "set.logoutAll": "Log out on all devices", "set.loggedOut": "Logged out",
   "set.admin": "Admin", "set.look": "Look and language", "set.lang": "Language", "set.theme": "Theme", "set.light": "Light", "set.dark": "Dark", "set.system": "Same as device",
   "set.text": "Text size", "set.small": "Small", "set.medium": "Medium", "set.large": "Large",
   "set.space": "Spacing", "set.comfortable": "Comfortable", "set.compact": "Compact",
@@ -99,11 +99,17 @@ export default {
   "set.data": "Your data", "set.export": "Download trips (JSON)", "set.exported": "Trips downloaded", "set.deleteAll": "Delete all trips",
   "set.sureAll": ({ n }) => `Delete ${s(n, "saved trip")}? This cannot be undone.`, "set.deletedAll": "All saved trips deleted",
 
+  "guest.title": "Sign in to start planning",
+  "guest.text": "Looking around is free. Planning a day, the AI lab, all {places} places and saved trips need a free account.",
+  "guest.planner": "Pick places and get a timed plan for the day", "guest.lab": "Watch five search algorithms find a road",
+  "guest.places": "Opening hours and details of all {places} places", "guest.trips": "Keep your plans and open them again",
+  "guest.needs": "Log in to use",
+  "login.needed": "Log in to use {page}.", "login.back": "Back to the home page",
   "login.title": "Log in", "login.titleNew": "Create an account",
-  "login.why": "An account keeps your trips on every device. Trips you saved as a guest come with you.",
+  "login.why": "A free account lets you plan days, use the AI lab, see every place and keep your trips on every device.",
   "login.name": "Your name", "login.email": "Email", "login.password": "Password", "login.passHint": "At least 8 characters.",
   "login.show": "Show", "login.hide": "Hide", "login.go": "Log in", "login.create": "Create account", "login.wait": "Please wait…",
-  "login.toNew": "New here? Create an account", "login.toOld": "Already have an account? Log in", "login.or": "or", "login.guest": "Continue without an account",
+  "login.toNew": "New here? Create an account", "login.toOld": "Already have an account? Log in", "login.or": "or",
   "login.welcome": "Logged in as {name}", "login.passwordRemoved": "Logged in with Google. The old password for this email no longer works.",
   "login.googleOff": "Google sign-in appears here once GOOGLE_CLIENT_ID is set in backend/.env (see the README).",
   "login.googleBlocked": "Google's button could not load. Check your connection, or log in with email.",

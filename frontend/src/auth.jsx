@@ -1,4 +1,4 @@
-// auth.jsx - who is using the site: a signed-in user, or a guest. Nobody is forced to log in.
+// auth.jsx - who is using the site. Visitors can look around; the features need an account.
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { api, getToken, setToken } from "./api";
 

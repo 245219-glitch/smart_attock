@@ -5,14 +5,15 @@ import Photo from "../components/Photo";
 import PlaceCard from "../components/PlaceCard";
 import Replay from "../components/Replay";
 import TripList from "../components/TripList";
+import { Icons } from "../components/Icons";
 import { useI18n } from "../i18n";
 
 const POPULAR = ["Attock Fort", "Wah Garden", "Taxila Museum", "Saidpur Village", "Hasan Abdal", "Pakistan Monument"];
-const IDEAS = [["history", "Hasan Abdal"], ["nature", "Margalla Trail 3"], ["food", "Saidpur Village"], ["religious", "Panja Sahib"]];
+const IDEAS = [["history", "Hasan Abdal"], ["nature", "Margalla Trail 3"], ["food", "Saidpur Village"], ["religious", "Faisal Mosque"]];
 
 function TripSearch({ setup, form, onQuickDay }) {
   const { t, name } = useI18n();
-  const [start, setStart] = useState(form.start);
+  const [start, setStart] = useState(form.start || setup.starts[0]?.name || "");
   const [enjoy, setEnjoy] = useState("history");
   const [hours, setHours] = useState("8");
   return (
@@ -55,7 +56,32 @@ function RoadFinder({ setup }) {
   );
 }
 
-export default function Home({ setup, trips, form, onPick, onOpenTrip, onQuickDay }) {
+const FEATURES = [["planner", "/planner"], ["lab", "/lab"], ["places", "/places"], ["trips", "/trips"]];
+
+/** Shown instead of the live search to visitors who have not signed in. */
+function SignInBand({ counts, onLogin }) {
+  const { t } = useI18n();
+  return (
+    <section className="band">
+      <div className="page">
+        <div className="section-head"><div><h2>{t("guest.title")}</h2><p>{t("guest.text", counts)}</p></div>
+          <div className="row-keys">
+            <button type="button" className="btn primary" onClick={() => onLogin("/planner", null, true)}>{t("login.create")}</button>
+            <button type="button" className="btn" onClick={() => onLogin("/planner")}>{t("nav.login")}</button>
+          </div>
+        </div>
+        <ul className="locked">
+          {FEATURES.map(([key, to]) => {
+            const Icon = Icons[key];
+            return <li key={key}><button type="button" onClick={() => onLogin(to)}><Icon /><strong>{t(`nav.${key}`)}</strong><span>{t(`guest.${key}`, counts)}</span><em>{t("guest.needs")}</em></button></li>;
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export default function Home({ setup, trips, form, onPick, onOpenTrip, onQuickDay, guest = false, onLogin }) {
   const { t } = useI18n();
   const popular = POPULAR.map((n) => setup.places.find((p) => p.name === n)).filter(Boolean);
   return (
@@ -71,6 +97,7 @@ export default function Home({ setup, trips, form, onPick, onOpenTrip, onQuickDa
           <div className="section-head"><div><h2>{t("home.popular")}</h2><p>{t("home.popularText")}</p></div>
             {form.places.length > 0
               ? <Link className="btn primary" to="/planner">{t("home.toPlan", { n: form.places.length })}</Link>
+              : guest ? <button type="button" className="btn" onClick={() => onLogin("/places")}>{t("home.all", { n: setup.counts.places })}</button>
               : <Link className="btn" to="/places">{t("home.all", { n: setup.places.length })}</Link>}
           </div>
           <ul className="cards">{popular.map((p) => <PlaceCard key={p.name} place={p} chosen={form.places} onPick={onPick} />)}</ul>
@@ -84,7 +111,7 @@ export default function Home({ setup, trips, form, onPick, onOpenTrip, onQuickDa
         </section>
       </div>
 
-      <RoadFinder setup={setup} />
+      {guest ? <SignInBand counts={setup.counts} onLogin={onLogin} /> : <RoadFinder setup={setup} />}
 
       {trips.length > 0 && (
         <div className="page"><section>

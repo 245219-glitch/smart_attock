@@ -6,13 +6,6 @@ const TOKEN_KEY = "smart-attock-token";
 export const getToken = () => read(TOKEN_KEY);
 export const setToken = (t) => write(TOKEN_KEY, t);
 
-// A random id for this browser, so trips saved without an account stay private to it.
-const GUEST_KEY = "smart-attock-guest-id";
-let guestId = read(GUEST_KEY);
-if (!/^[A-Za-z0-9-]{16,64}$/.test(guestId)) {
-  guestId = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
-  write(GUEST_KEY, guestId);
-}
 
 /** Carries the server's error code so the page can show it in the chosen language. */
 export class ApiError extends Error {
@@ -32,7 +25,7 @@ async function request(url, method = "GET", body) {
       method,
       body: body === undefined ? undefined : JSON.stringify(body),
       headers: {
-        "Content-Type": "application/json", "X-Guest-Id": guestId,
+        "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
     });
@@ -50,6 +43,7 @@ export const api = {
   google: (credential) => request("/api/auth/google", "POST", { credential }),
   logoutAll: () => request("/api/auth/logout-all", "POST"),
   me: () => request("/api/auth/me"),
+  preview: () => request("/api/preview"),
   setup: () => request("/api/setup"),
   plan: (payload) => request("/api/plan", "POST", payload),
   compare: (start, goal, extra = {}) => request("/api/compare", "POST", { start, goal, ...extra }),

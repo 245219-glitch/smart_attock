@@ -76,8 +76,8 @@ class Trip(db.Model):
     request_json = db.Column(db.Text, nullable=False)   # what the user asked
     plan_json = db.Column(db.Text, nullable=False)      # what A* returned
     created_at = db.Column(db.DateTime, default=utcnow)
-    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)   # None = saved as a guest
-    guest_key = db.Column(db.String(64), nullable=True, index=True)              # which guest browser saved it
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)   # every new trip has an owner
+    guest_key = db.Column(db.String(64), nullable=True, index=True)              # only in old databases, no longer used
 
 
 class Feedback(db.Model):

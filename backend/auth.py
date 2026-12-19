@@ -3,7 +3,6 @@
 # that the browser sends back in the Authorization header. No secrets live in the code.
 # Google sign-in: the browser gets an ID token from Google and we check its signature,
 # audience and expiry here. The browser is never trusted to say who the user is.
-import hashlib
 import os
 import re
 import time
@@ -49,7 +48,7 @@ def make_token(user):
 
 
 def current_user():
-    """The logged-in User for this request, or None (guest)."""
+    """The logged-in User for this request, or None (not signed in)."""
     header = request.headers.get("Authorization", "")
     if not header.startswith("Bearer "):
         return None
@@ -61,15 +60,6 @@ def current_user():
     if user is None or data.get("v", 0) != (user.token_version or 0):
         return None                      # signed out everywhere since this token was made
     return user
-
-
-def guest_key():
-    """Each guest browser sends its own random id, so guests cannot see each other's trips.
-    Only a hash is stored. None when the header is missing or malformed."""
-    raw = request.headers.get("X-Guest-Id", "")
-    if not re.fullmatch(r"[A-Za-z0-9-]{16,64}", raw):
-        return None
-    return hashlib.sha256(raw.encode()).hexdigest()
 
 
 def validate_signup(name, email, password):

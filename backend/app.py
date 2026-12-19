@@ -3,6 +3,7 @@
 import json
 import os
 import re
+from functools import wraps
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request, send_from_directory
@@ -102,11 +103,7 @@ def text_field(body, name):
 
 # ---------------------------------------------------------------- accounts
 def signed_in(user, status=200, **extra):
-    """Answer for every kind of login. Trips made as a guest in this browser move into the account."""
-    key = auth.guest_key()
-    if key:
-        Trip.query.filter_by(user_id=None, guest_key=key).update({"user_id": user.id, "guest_key": None})
-        db.session.commit()
+    """Answer for every kind of login."""
     return jsonify({"ok": True, "token": auth.make_token(user), "user": user.to_dict(), **extra}), status
 
 
@@ -177,15 +174,21 @@ def me():
     return jsonify({"ok": True, "user": user.to_dict()})
 
 
-def my_trips():
-    """Trips of the current user, or of this guest browser. Nobody sees anyone else's."""
-    user = auth.current_user()
-    if user:
-        return Trip.query.filter(Trip.user_id == user.id)
-    key = auth.guest_key()
-    if not key:
-        return Trip.query.filter(db.false())
-    return Trip.query.filter(Trip.user_id.is_(None), Trip.guest_key == key)
+def login_required(view):
+    """Authentication: the route only runs for a signed-in user (401 otherwise).
+    The user is passed in, so every route knows whose data it may touch."""
+    @wraps(view)
+    def wrapper(*args, **kwargs):
+        user = auth.current_user()
+        if not user:
+            return fail("login_needed", "Please log in to use this feature.", 401)
+        return view(user, *args, **kwargs)
+    return wrapper
+
+
+def my_trips(user):
+    """Authorization: a user only ever sees and changes their own trips."""
+    return Trip.query.filter(Trip.user_id == user.id)
 
 
 # ---------------------------------------------------------------- planner API
@@ -194,8 +197,22 @@ def health():
     return jsonify({"ok": True, "places": Place.query.count()})
 
 
+# What a visitor can see before signing in: enough to show the home page, nothing more.
+PREVIEW_PLACES = ["Attock Fort", "Wah Garden", "Taxila Museum", "Saidpur Village", "Hasan Abdal", "Pakistan Monument"]
+
+
+@app.get("/api/preview")
+def preview():
+    s = get_planner().get_setup()
+    places = {pl.name: pl for pl in Place.query.filter(Place.name.in_(PREVIEW_PLACES)).all()}
+    return jsonify({"starts": [{"name": x["name"]} for x in s["starts"]], "interests": s["interests"],
+                    "places": [places[n].to_dict() for n in PREVIEW_PLACES if n in places],
+                    "counts": {"places": Place.query.count(), "nodes": Node.query.count(), "roads": Road.query.count()}})
+
+
 @app.get("/api/setup")
-def setup():
+@login_required
+def setup(user):
     return jsonify(get_planner().get_setup())
 
 
@@ -218,7 +235,8 @@ def make_plan(body):
 
 
 @app.post("/api/plan")
-def plan():
+@login_required
+def plan(user):
     try:
         return jsonify({"ok": True, "plan": make_plan(json_body())})
     except ValueError as e:
@@ -227,7 +245,8 @@ def plan():
 
 # ---------------------------------------------------------------- compare search algorithms
 @app.post("/api/compare")
-def compare():
+@login_required
+def compare(user):
     """Run BFS, DFS, UCS, GBFS and A* on the same start/goal."""
     body = json_body()
     start, goal = text_field(body, "start"), text_field(body, "goal")
@@ -268,22 +287,21 @@ def trip_json(t, full=False):
 
 
 @app.get("/api/trips")
-def list_trips():
-    trips = my_trips().order_by(Trip.created_at.desc()).all()
+@login_required
+def list_trips(user):
+    trips = my_trips(user).order_by(Trip.created_at.desc()).all()
     return jsonify([trip_json(t) for t in trips])
 
 
 @app.post("/api/trips")
-def save_trip():
+@login_required
+def save_trip(user):
     """Saves what the visitor asked for. The plan is worked out again here instead of
     trusting the copy in the browser, so a saved trip is always a real, complete plan."""
     body = json_body()
     asked = body.get("request")
     if not isinstance(asked, dict):
         return fail("bad_input", "Missing trip request.")
-    user, key = auth.current_user(), auth.guest_key()
-    if not user and not key:
-        return fail("login_needed", "Log in to save trips.", 401)
     asked = {k: asked[k] for k in REQUEST_FIELDS if k in asked}
     try:
         planned = make_plan(asked)
@@ -291,21 +309,23 @@ def save_trip():
         return fail_plan(e)
     title = text_field(body, "title").strip()[:120] or "My Attock trip"
     t = Trip(title=title, request_json=json.dumps(asked), plan_json=json.dumps(planned),
-             user_id=user.id if user else None, guest_key=None if user else key)
+             user_id=user.id)
     db.session.add(t)
     db.session.commit()
     return jsonify({"ok": True, "trip": trip_json(t)}), 201
 
 
 @app.get("/api/trips/<int:trip_id>")
-def get_trip(trip_id):
-    t = my_trips().filter(Trip.id == trip_id).first_or_404()
+@login_required
+def get_trip(user, trip_id):
+    t = my_trips(user).filter(Trip.id == trip_id).first_or_404()
     return jsonify(trip_json(t, full=True))
 
 
 @app.delete("/api/trips/<int:trip_id>")
-def delete_trip(trip_id):
-    t = my_trips().filter(Trip.id == trip_id).first_or_404()
+@login_required
+def delete_trip(user, trip_id):
+    t = my_trips(user).filter(Trip.id == trip_id).first_or_404()
     Feedback.query.filter_by(trip_id=t.id).update({"trip_id": None})
     db.session.delete(t)
     db.session.commit()
@@ -314,13 +334,14 @@ def delete_trip(trip_id):
 
 # ---------------------------------------------------------------- feedback (future training data)
 @app.post("/api/feedback")
-def add_feedback():
+@login_required
+def add_feedback(user):
     body = json_body()
     rating = body.get("rating")
     if isinstance(rating, bool) or not isinstance(rating, int) or not 1 <= rating <= 5:
         return fail("bad_rating", "Rating must be 1 to 5.")
     trip_id = body.get("trip_id")
-    if not isinstance(trip_id, int) or my_trips().filter(Trip.id == trip_id).first() is None:
+    if not isinstance(trip_id, int) or my_trips(user).filter(Trip.id == trip_id).first() is None:
         trip_id = None                       # only your own trips can be linked to a rating
     asked = body.get("request")
     asked = {k: asked[k] for k in REQUEST_FIELDS if k in asked} if isinstance(asked, dict) else {}
@@ -343,7 +364,7 @@ def list_feedback():
                     for r in rows])
 
 
-# ---------------------------------------------------------------- places (admins edit, everyone reads)
+# ---------------------------------------------------------------- places (signed-in users read, admins edit)
 def admin_problem():
     """None for an admin, otherwise the error to return."""
     user = auth.current_user()
@@ -355,7 +376,8 @@ def admin_problem():
 
 
 @app.get("/api/places")
-def list_places():
+@login_required
+def list_places(user):
     return jsonify([p.to_dict() for p in Place.query.order_by(Place.name).all()])
 
 
@@ -395,8 +417,9 @@ def update_place(name):
 
 # ---------------------------------------------------------------- dashboard numbers
 @app.get("/api/stats")
-def stats():
-    trips = my_trips().order_by(Trip.created_at.desc()).all()
+@login_required
+def stats(user):
+    trips = my_trips(user).order_by(Trip.created_at.desc()).all()
     ratings = [f.rating for f in Feedback.query.all()]
     dist = {str(i): 0 for i in range(1, 6)}
     for r in ratings:
@@ -419,7 +442,8 @@ def stats():
 
 
 @app.get("/api/results")
-def results():
+@login_required
+def results(user):
     """The measured numbers shown on the AI lab page, straight from the result files
     (written by benchmark.py and ml/train.py), so the page can never go out of date."""
     def read(*parts):

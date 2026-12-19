@@ -1,13 +1,13 @@
 // Urdu. Technical names (A*, BFS, km) stay in Latin letters, as they do in Pakistani textbooks.
 export default {
   "unit.h": ({ n }) => `${n} ${Number(n) === 1 ? "گھنٹہ" : "گھنٹے"}`, "unit.min": "{n} منٹ", "unit.km": "{n} کلومیٹر",
-  "app.name": "سمارٹ اٹک", "app.skip": "مواد پر جائیں", "app.loading": "لوڈ ہو رہا ہے…",
+  "app.name": "سمارٹ اٹک", "app.tagline": "اٹک سے اسلام آباد تک ایک دن کے سفر", "app.skip": "مواد پر جائیں", "app.loading": "لوڈ ہو رہا ہے…",
   "app.retry": "دوبارہ کوشش کریں",
   "app.foot": "اے آئی لیب پراجیکٹ۔ مقامات کی معلومات اندازاً ہیں، سفر سے پہلے اوقات کی تصدیق کر لیں۔",
   "nav.home": "صفحۂ اول", "nav.planner": "دن کا پلان", "nav.lab": "اے آئی لیب", "nav.trips": "محفوظ سفر", "nav.places": "مقامات",
   "nav.settings": "ترتیبات", "nav.login": "لاگ اِن", "nav.toLight": "روشن تھیم", "nav.toDark": "گہری تھیم", "nav.main": "مینو",
 
-  "home.title": "اٹک اور آس پاس ایک دن کا پلان بنائیں",
+  "home.title": "اٹک سے اسلام آباد تک ایک دن کا پلان بنائیں",
   "home.lead": "قلعے، باغات، قدیم خانقاہیں اور پہاڑی نظارے، بہترین ترتیب میں، پہنچنے پر کھلے ہوئے، اور وقت پر گھر واپسی۔",
   "home.enjoy": "آپ کی پسند", "home.time": "آپ کے پاس وقت", "home.hours": "{n} گھنٹے",
   "home.popular": "مقبول مقامات", "home.popularText": "جو دیکھنا چاہیں شامل کریں، پھر دن کا پلان بنائیں۔", "home.all": "تمام {n} مقامات دیکھیں",
@@ -78,7 +78,7 @@ export default {
   "lab.ratingsText": "{n} ریٹنگز، اوسط {avg} ستارے۔",
   "lab.noResults": "نتائج کی فائلیں موجود نہیں۔ backend فولڈر میں python benchmark.py اور python -m ml.train چلائیں۔",
 
-  "trips.title": "محفوظ سفر", "trips.sub": "یہ صرف آپ کو نظر آتے ہیں۔", "trips.guest": "صرف اس براؤزر میں محفوظ ہیں۔ ہر ڈیوائس پر رکھنے کے لیے لاگ اِن کریں۔",
+  "trips.title": "محفوظ سفر", "trips.sub": "یہ صرف آپ کو نظر آتے ہیں۔",
   "trips.empty": "ابھی کوئی سفر محفوظ نہیں۔ دن کا پلان بنائیں اور ”سفر محفوظ کریں“ دبائیں۔", "trips.open": "کھولیں", "trips.delete": "حذف کریں",
   "trips.sure": "”{title}“ حذف کریں؟", "trips.cancel": "رہنے دیں", "trips.deleted": "سفر حذف ہو گیا",
   "trips.stops": "{n} مقامات",
@@ -88,7 +88,7 @@ export default {
   "places.opens": "کھلنے کا وقت", "places.closes": "بند ہونے کا وقت", "places.visit": "دورانیہ (منٹ)", "places.tags": "دلچسپیاں", "places.desc": "تفصیل (انگریزی)",
 
   "set.title": "ترتیبات", "set.sub": "اس براؤزر میں محفوظ ہوتی ہیں۔", "set.reset": "پہلے جیسا کریں", "set.resetDone": "ترتیبات پہلے جیسی ہو گئیں",
-  "set.account": "اکاؤنٹ", "set.guest": "آپ بغیر اکاؤنٹ کے استعمال کر رہے ہیں۔", "set.logout": "لاگ آؤٹ", "set.logoutAll": "تمام ڈیوائسز سے لاگ آؤٹ", "set.loggedOut": "لاگ آؤٹ ہو گئے",
+  "set.account": "اکاؤنٹ", "set.guest": "آپ لاگ اِن نہیں ہیں۔ زبان اور تھیم اکاؤنٹ کے بغیر بھی کام کرتے ہیں۔", "set.logout": "لاگ آؤٹ", "set.logoutAll": "تمام ڈیوائسز سے لاگ آؤٹ", "set.loggedOut": "لاگ آؤٹ ہو گئے",
   "set.admin": "ایڈمن", "set.look": "زبان اور انداز", "set.lang": "زبان", "set.theme": "تھیم", "set.light": "روشن", "set.dark": "گہری", "set.system": "ڈیوائس جیسی",
   "set.text": "تحریر کا سائز", "set.small": "چھوٹا", "set.medium": "درمیانہ", "set.large": "بڑا",
   "set.space": "فاصلہ", "set.comfortable": "کھلا", "set.compact": "کم",
@@ -98,11 +98,17 @@ export default {
   "set.data": "آپ کا ڈیٹا", "set.export": "سفر ڈاؤن لوڈ کریں (JSON)", "set.exported": "سفر ڈاؤن لوڈ ہو گئے", "set.deleteAll": "تمام سفر حذف کریں",
   "set.sureAll": "{n} محفوظ سفر حذف کریں؟ یہ واپس نہیں آ سکتے۔", "set.deletedAll": "تمام محفوظ سفر حذف ہو گئے",
 
+  "guest.title": "پلان بنانے کے لیے لاگ اِن کریں",
+  "guest.text": "ویب سائٹ دیکھنا مفت ہے۔ دن کا پلان، اے آئی لیب، تمام {places} مقامات اور محفوظ سفر کے لیے مفت اکاؤنٹ چاہیے۔",
+  "guest.planner": "مقامات چنیں اور پورے دن کا وقت کے ساتھ پلان پائیں", "guest.lab": "پانچ سرچ الگورتھم کو راستہ ڈھونڈتے دیکھیں",
+  "guest.places": "تمام {places} مقامات کے اوقات اور تفصیل", "guest.trips": "اپنے پلان محفوظ کریں اور دوبارہ کھولیں",
+  "guest.needs": "استعمال کے لیے لاگ اِن کریں",
+  "login.needed": "{page} استعمال کرنے کے لیے لاگ اِن کریں۔", "login.back": "ہوم پیج پر واپس",
   "login.title": "لاگ اِن", "login.titleNew": "اکاؤنٹ بنائیں",
-  "login.why": "اکاؤنٹ سے آپ کے سفر ہر ڈیوائس پر ملتے ہیں۔ مہمان کے طور پر محفوظ کیے گئے سفر بھی ساتھ آ جاتے ہیں۔",
+  "login.why": "مفت اکاؤنٹ سے آپ دن کا پلان بنا سکتے ہیں، اے آئی لیب اور تمام مقامات دیکھ سکتے ہیں اور اپنے سفر ہر ڈیوائس پر رکھ سکتے ہیں۔",
   "login.name": "آپ کا نام", "login.email": "ای میل", "login.password": "پاس ورڈ", "login.passHint": "کم از کم 8 حروف۔",
   "login.show": "دکھائیں", "login.hide": "چھپائیں", "login.go": "لاگ اِن کریں", "login.create": "اکاؤنٹ بنائیں", "login.wait": "انتظار کریں…",
-  "login.toNew": "نئے ہیں؟ اکاؤنٹ بنائیں", "login.toOld": "پہلے سے اکاؤنٹ ہے؟ لاگ اِن کریں", "login.or": "یا", "login.guest": "بغیر اکاؤنٹ کے جاری رکھیں",
+  "login.toNew": "نئے ہیں؟ اکاؤنٹ بنائیں", "login.toOld": "پہلے سے اکاؤنٹ ہے؟ لاگ اِن کریں", "login.or": "یا",
   "login.welcome": "{name} کے طور پر لاگ اِن ہو گئے", "login.passwordRemoved": "گوگل سے لاگ اِن ہو گئے۔ اس ای میل کا پرانا پاس ورڈ اب کام نہیں کرے گا۔",
   "login.googleOff": "backend/.env میں GOOGLE_CLIENT_ID لکھنے کے بعد گوگل کا بٹن یہاں نظر آئے گا (README دیکھیں)۔",
   "login.googleBlocked": "گوگل کا بٹن لوڈ نہیں ہو سکا۔ انٹرنیٹ دیکھیں یا ای میل سے لاگ اِن کریں۔",

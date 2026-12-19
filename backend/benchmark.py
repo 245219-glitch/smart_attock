@@ -115,9 +115,7 @@ def summarise(rows, problems):
                     opt = sum(1 for r in found if r["optimal"])
                     extra = statistics.mean((r["cost"] - best[(r["scenario"], r["start"], r["goal"])])
                                             / best[(r["scenario"], r["start"], r["goal"])] * 100 for r in found)
-                    out.append(f"| {m} | {len(found)} of {len(mine)} | {opt / len(found) * 100:.1f}% | {extra:.1f}% | "
-                               f"{statistics.mean(r['expanded'] for r in found):.1f} | "
-                               f"{statistics.mean(r['time_ms'] for r in found):.3f} |")
+                    out.append(f"| {m} | {len(found)} of {len(mine)} | {opt / len(found) * 100:.1f}% | {extra:.1f}% | "f"{statistics.mean(r['expanded'] for r in found):.1f} | "f"{statistics.mean(r['time_ms'] for r in found):.3f} |")
                 else:
                     out.append(f"| {m} | 0 of {len(mine)} | - | - | - | - |")
             out.append("")

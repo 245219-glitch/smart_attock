@@ -78,7 +78,7 @@ def test_predict_gives_a_rating_between_1_and_5(monkeypatch, small_data):
     assert 1 <= out["value"] <= 5 and out["model"] == winner["name"]
 
 
-def test_plan_api_includes_predicted_rating_key(client):
-    r = client.post("/api/plan", json={"start": "Attock City", "depart": "09:00", "hours": 9,
+def test_plan_api_includes_predicted_rating_key(api):
+    r = api.post("/api/plan", json={"start": "Attock City", "depart": "09:00", "hours": 9,
                                        "interests": ["history"], "places": ["Attock Fort"]})
     assert "predicted_rating" in r.json["plan"]
